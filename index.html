@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prato Cheio">
+<meta name="theme-color" content="#16302B">
+<title>Prato Cheio</title>
+<meta name="claude:search" content="Prato Cheio é um jogo de cozinha em português, feito para o celular. As comandas chegam num trilho e você monta receitas brasileiras tocando os ingredientes na ordem: pão com manteiga, pingado, prato feito, strogonoff, X-salada. Mais tarde entra a chapa, com ovo, bife e hambúrguer para tirar antes de queimar. Visual de cozinha de azulejo, comandas de papel e cubas de inox. Jogo de montar pratos, de restaurante, de gerenciar tempo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Cozinha de azulejo: parede de azulejo menta, comandas de papel num trilho de inox, bancada verde-garrafa, cubas de inox.
+     Mundo único, sem tema escuro. Layout do turno: trilho de comandas no alto, bancada (chapa + prato) no meio,
+     cubas embaixo, ao alcance do polegar. */
+  --azulejo:#E6F0EB;--rejunte:#CDDDD5;--garrafa:#16302B;--garrafa-2:#22483F;--papel:#FFFBEA;--papel-2:#EFE5BF;
+  --inox:#DCE4E5;--inox-2:#AAB9BC;--gema:#F6B626;--gema-2:#D9960F;--pimenta:#E0452B;--folha:#3F8F2A;
+  --tinta:#16302B;--tinta-suave:#55706A;
+  --f-letreiro:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;
+  --f-corpo:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mao:'Patrick Hand','Bradley Hand','Segoe Print',cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--garrafa);color:var(--tinta);font-family:var(--f-corpo);font-size:15px;line-height:1.4;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--pimenta);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h2{font-family:var(--f-letreiro);font-weight:400;font-size:24px;line-height:1.05;letter-spacing:.01em;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+svg{display:block}
+
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;
+  background:linear-gradient(var(--rejunte) 2px,transparent 2px) 0 -1px/100% 46px,
+    linear-gradient(90deg,var(--rejunte) 2px,transparent 2px) -1px 0/46px 100%,var(--azulejo)}
+.tela{position:absolute;inset:0;display:flex;flex-direction:column}
+
+.bt{font-family:var(--f-letreiro);font-size:21px;letter-spacing:.02em;padding:13px 26px;border-radius:14px;
+  background:var(--gema);color:var(--tinta);box-shadow:0 4px 0 var(--gema-2)}
+.bt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gema-2)}
+.bt.sec{background:#fff;box-shadow:0 4px 0 #D9D2B4}
+.bt.sec:active{box-shadow:0 1px 0 #D9D2B4}
+.bt.peq{font-size:16px;padding:10px 16px;border-radius:12px}
+.bt:disabled{background:#DAD9CC;box-shadow:0 4px 0 #C2C1B4;color:#8A8B80}
+.redondo{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--garrafa);display:grid;place-items:center}
+.redondo svg{width:20px;height:20px}
+.redondo:active{transform:scale(.94)}
+.saldo{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 7px;border-radius:16px;background:var(--garrafa);color:#fff;
+  font-family:var(--f-letreiro);font-size:17px}
+.saldo svg{width:20px;height:20px}
+.rodape{font-size:12.5px;color:var(--tinta-suave);text-align:center}
+.link{text-decoration:underline;font-size:12.5px;color:var(--tinta-suave)}
+.hora{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta-suave)}
+
+/* ---------- capa ---------- */
+#titulo{justify-content:space-between;text-align:center;padding-bottom:18px}
+.capa-meio{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 20px}
+.logo{font-family:var(--f-letreiro);font-weight:400;font-size:clamp(64px,23vw,108px);line-height:.84;color:var(--garrafa);
+  letter-spacing:.01em;text-shadow:0 5px 0 var(--gema)}
+#capa-prato{width:min(64%,230px)}
+.lema{font-family:var(--f-mao);font-size:20px;line-height:1.1}
+.trilho.capa{min-height:0}
+.trilho.capa .comanda{animation:none;padding:14px 6px 12px}
+.rab{font-family:var(--f-mao);font-size:17px;line-height:1.05}
+
+/* ---------- mapa ---------- */
+#mapa{overflow-y:auto;padding:12px 14px 22px;gap:12px}
+.topo{display:flex;align-items:center;gap:8px}
+.topo .vao{flex:1}
+#cozinhas{display:flex;flex-direction:column;gap:12px}
+.coz{background:var(--papel);border-radius:16px;padding:14px 14px 16px;box-shadow:0 4px 0 var(--papel-2)}
+.coz h2{font-size:22px;margin-top:1px}
+.niveis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.niv{position:relative;aspect-ratio:1;border-radius:13px;background:var(--garrafa);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;font-family:var(--f-letreiro);font-size:23px;line-height:1;box-shadow:0 3px 0 #0A1916}
+.niv:active{transform:translateY(2px);box-shadow:0 1px 0 #0A1916}
+.niv .ests{display:flex;gap:1px}
+.niv .ests svg{width:11px;height:11px}
+.niv.vez{background:var(--pimenta);box-shadow:0 3px 0 #A32D18}
+.niv.trancado{background:#D5DDD5;color:#93A39C;box-shadow:none}
+.niv .chapeu{position:absolute;top:-6px;right:-5px;width:20px;height:20px}
+.tranca{margin-top:10px;font-size:13.5px;color:var(--tinta-suave)}
+.coz.fechada{background:#F1F3E6;box-shadow:0 4px 0 #DCE0CD}
+.coz.fechada h2{color:var(--tinta-suave)}
+.bt-rod{margin-top:12px;width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;
+  background:#fff;box-shadow:0 3px 0 #D9D2B4;font-weight:700;font-size:14px}
+.bt-rod b{font-family:var(--f-letreiro);font-weight:400;font-size:17px}
+.dia{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--garrafa);color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 0 #0A1916}
+.dia:active{transform:translateY(3px);box-shadow:0 1px 0 #0A1916}
+.folhinha{flex:0 0 50px;height:56px;border-radius:7px;background:var(--papel);color:var(--tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1;border-top:10px solid var(--pimenta)}
+.folhinha b{font-family:var(--f-letreiro);font-weight:400;font-size:25px;letter-spacing:0}
+.dia-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dia-txt .hora{color:#A9C7BE}
+.dia-txt b{font-family:var(--f-letreiro);font-weight:400;font-size:19px;line-height:1.05}
+.dia-txt small{font-size:12.5px;color:#CFE0DA}
+.seq{flex:0 0 auto;background:var(--gema);color:var(--tinta);border-radius:10px;padding:3px 8px;font-family:var(--f-letreiro);font-size:13px;white-space:nowrap}
+.marcas{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.marcas i{width:13px;height:13px;border-radius:3px;background:var(--folha)}
+.marcas i.b{background:var(--gema)}
+.marcas i.x{background:var(--pimenta)}
+.copia{width:100%;min-height:96px;border:2px dashed var(--papel-2);border-radius:10px;background:#fff;padding:8px 10px;font:inherit;font-size:13.5px;color:var(--tinta);resize:none;-webkit-user-select:text;user-select:text}
+#atalhos{display:flex;gap:8px;flex-wrap:wrap}
+#atalhos .bt{flex:1 1 0;white-space:nowrap}
+
+/* ---------- turno ---------- */
+.hud{display:flex;align-items:center;gap:8px;padding:8px 10px 0}
+.relogio{flex:1;height:14px;border-radius:7px;background:var(--garrafa);padding:3px}
+.relogio i{display:block;height:100%;border-radius:4px;background:var(--gema);transform-origin:0 50%}
+#tempo{flex:0 0 30px;font-family:var(--f-letreiro);font-weight:400;font-size:21px;text-align:right}
+#jogo.final #tempo{color:var(--pimenta)}
+#jogo.final .relogio i{background:var(--pimenta)}
+.vidas{flex:1;display:flex;gap:5px;align-items:center;font-size:13px;font-weight:600}
+.vidas svg{width:24px;height:24px}
+.vidas .perdida{opacity:.22}
+
+.trilho{position:relative;display:flex;gap:6px;padding:16px 10px 0;min-height:146px;align-items:flex-start}
+.trilho::before{content:'';position:absolute;left:0;right:0;top:6px;height:9px;background:linear-gradient(#F2F6F6,var(--inox-2));box-shadow:0 2px 0 rgba(22,48,43,.16)}
+.comanda{position:relative;flex:0 0 calc((100% - 12px)/3);min-width:0;background:var(--papel);border-radius:3px 3px 8px 8px;padding:12px 7px 8px;
+  box-shadow:0 3px 0 var(--papel-2),0 7px 12px rgba(22,48,43,.13);transform:rotate(var(--giro,0deg));transform-origin:50% 0;
+  animation:chega .3s cubic-bezier(.2,1.5,.4,1)}
+.comanda .clipe{position:absolute;top:-9px;left:50%;width:22px;height:14px;margin-left:-11px;border-radius:3px;background:var(--garrafa)}
+.comanda .cab{display:flex;align-items:center;gap:5px;min-height:34px}
+.comanda .cab svg{flex:0 0 30px;width:30px;height:30px}
+.comanda .cab b{font-family:var(--f-mao);font-weight:400;font-size:16.5px;line-height:1}
+.passos{display:flex;flex-wrap:wrap;gap:2px;margin-top:5px;min-height:23px}
+.passo{position:relative;flex:0 0 23px;width:23px;height:23px}
+.passo svg{width:100%;height:100%}
+.passo.fogo::after{content:'';position:absolute;right:-2px;bottom:-1px;width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  background:var(--pimenta);border:1.5px solid var(--papel)}
+.passo.feito{opacity:.28}
+.passo.sem{opacity:.5}
+.passo.sem::before{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--pimenta);transform:rotate(-38deg);z-index:1}
+.passo.extra{border-radius:7px;box-shadow:0 0 0 2px var(--pimenta)}
+.passo.extra.feito{box-shadow:none}
+.comanda .cab b small,.cartao b small{display:block;font-size:14px;line-height:1.05;color:var(--pimenta)}
+.passos em{font-family:var(--f-mao);font-style:normal;font-size:15px;color:var(--tinta-suave)}
+.pac{height:6px;border-radius:3px;background:var(--papel-2);margin-top:6px;overflow:hidden}
+.pac i{display:block;height:100%;background:var(--folha);border-radius:3px;transform-origin:0 50%}
+.comanda.aperto .pac i{background:var(--pimenta)}
+.comanda.aperto{animation:nervoso .5s infinite}
+.comanda.ativa{box-shadow:0 0 0 3px var(--gema),0 7px 12px rgba(22,48,43,.13)}
+.comanda.fora{opacity:.82}
+.comanda.nofogo .passos{visibility:hidden}
+.comanda.nofogo::after{content:'no fogo';position:absolute;left:8px;bottom:19px;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  color:#fff;background:var(--pimenta);border-radius:5px;padding:1px 5px}
+.carimbo{position:absolute;right:2px;top:-9px;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pimenta);
+  border:1.5px solid var(--pimenta);border-radius:4px;padding:0 3px;transform:rotate(4deg);background:var(--papel)}
+.comanda.fantasma{position:absolute;margin:0;pointer-events:none;animation:none}
+.comanda.sai-bom{animation:saibom .35s ease-in forwards}
+.comanda.sai-ruim{animation:sairuim .4s ease-in forwards}
+
+.coach{margin:4px 10px 0;padding:6px 10px;border-radius:10px;background:var(--gema);font-weight:600;font-size:14px;line-height:1.25;text-align:center}
+
+.bancada{position:relative;flex:1;min-height:0;display:flex;align-items:stretch;gap:8px;margin:8px 10px 0;padding:8px;border-radius:16px 16px 0 0;background:var(--garrafa)}
+.chapa{flex:0 0 43%;align-self:center;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px;border-radius:14px;
+  background:linear-gradient(#3B4649,#252D2F);box-shadow:inset 0 0 0 2px #4C585B}
+.boca{position:relative;aspect-ratio:1;border-radius:50%;background:#171C1E;box-shadow:inset 0 0 0 2px #46524F;display:grid;place-items:center}
+.boca>svg{grid-area:1/1}
+.boca .anel{width:100%;height:100%;transform:rotate(-90deg)}
+.boca .anel circle{fill:none;stroke-width:5}
+.boca .anel .prog{stroke:var(--gema);stroke-linecap:round;stroke-dasharray:157.1}
+.boca .ic{width:68%;height:68%}
+.boca em{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  padding:1px 5px;border-radius:6px;background:var(--folha);color:#fff;white-space:nowrap}
+.boca.pronto{background:#2B3A25}
+.boca.pronto .prog{stroke:#7BD656}
+.boca.pronto .ic{animation:pula .5s infinite alternate}
+.boca.queimado{background:#0C0E0F}
+.boca.queimado .ic{filter:brightness(.22) saturate(.2)}
+.boca.queimado em{background:var(--pimenta)}
+.boca.nao{animation:treme .25s}
+.prato-area{flex:1;min-width:0;position:relative}
+#prato,#prato-sai{position:absolute;inset:0;width:100%;height:100%}
+#prato-sai{pointer-events:none;opacity:0}
+#prato-sai.voa{animation:voa .5s ease-in}
+#prato.pop{animation:pop .16s}
+#flutua{position:absolute;inset:0;pointer-events:none}
+.mais{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-family:var(--f-letreiro);font-size:30px;color:var(--gema);
+  text-shadow:0 2px 0 rgba(0,0,0,.35);animation:sobe-some .8s ease-out forwards;white-space:nowrap}
+.mais small{display:block;font-family:var(--f-corpo);font-weight:700;font-size:11px;letter-spacing:.04em;text-align:center;color:#fff}
+#combo{position:absolute;left:0;top:0;padding:3px 9px;border-radius:10px;background:var(--pimenta);color:#fff;font-family:var(--f-letreiro);font-size:14px}
+#bt-lixo{position:absolute;right:0;bottom:2px;background:var(--garrafa-2)}
+
+.bandeja{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:auto auto;gap:6px;padding:4px 10px 12px;margin:0 10px;background:var(--garrafa);
+  min-height:calc(2*clamp(54px,8.4vh,74px) + 22px);align-content:start}
+.bandeja.erro{animation:treme .28s}
+.cuba{position:relative;height:clamp(54px,8.4vh,74px);border-radius:10px;background:linear-gradient(#F6F9F9,var(--inox));box-shadow:inset 0 -4px 0 var(--inox-2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cuba svg{width:37px;height:37px;pointer-events:none}
+.cuba span{font-size:10px;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin-top:-1px;pointer-events:none}
+.cuba:active,.cuba.toque{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--inox-2)}
+.cuba.fogo::after{content:'';position:absolute;right:5px;top:5px;width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--pimenta)}
+.bandeja.travada .cuba{filter:saturate(.25) brightness(.9)}
+.cuba.dica,.boca.dica{animation:dica .7s infinite alternate}
+
+/* ---------- folhas (janelas que sobem de baixo) ---------- */
+.folha{position:absolute;inset:0;z-index:20;background:rgba(22,48,43,.6);display:flex;align-items:flex-end}
+.papel{width:100%;max-height:94%;overflow-y:auto;background:var(--papel);border-radius:22px 22px 0 0;padding:20px 18px 20px;
+  display:flex;flex-direction:column;gap:12px;animation:sobe .24s ease-out}
+.papel h3{font-family:var(--f-letreiro);font-weight:400;font-size:17px}
+.fala{font-family:var(--f-mao);font-size:19px;line-height:1.15}
+.fala b{font-family:var(--f-corpo);font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:block;color:var(--tinta-suave);margin-bottom:2px}
+.novidade{background:var(--gema);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.3}
+.novidade b{display:block;font-family:var(--f-letreiro);font-weight:400;font-size:16px}
+.cartoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cartao{position:relative;background:#fff;border-radius:11px;padding:8px 9px 9px;box-shadow:0 2px 0 #E4DDBD;min-width:0}
+.cartao b{font-family:var(--f-mao);font-weight:400;font-size:17px;line-height:1.02;display:block;padding-right:40px;min-height:18px}
+.cartao .passos{gap:3px}
+.cartao .passo{flex-basis:26px;width:26px;height:26px}
+.cartao .passo.fogo::after{border-color:#fff}
+.tag{position:absolute;right:6px;top:6px;font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--pimenta);color:#fff;border-radius:5px;padding:1px 5px}
+.metas{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--tinta-suave)}
+.meta{display:inline-flex;align-items:center;gap:2px;background:#fff;border-radius:9px;padding:3px 8px;font-weight:700;color:var(--tinta)}
+.meta svg{width:13px;height:13px}
+.meta span{margin-left:3px}
+.botoes{display:flex;gap:10px;margin-top:4px}
+.botoes .bt{flex:1}
+.botoes .bt.sec{flex:0 0 auto}
+.chave{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.25;text-align:left;width:100%}
+.chave i{flex:0 0 44px;height:26px;border-radius:13px;background:#CFCDBD;position:relative}
+.chave i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.chave[aria-pressed="true"] i{background:var(--folha)}
+.chave[aria-pressed="true"] i::after{transform:translateX(18px)}
+.chave b{display:block}
+
+.ests-grande{display:flex;justify-content:center;gap:8px;margin:2px 0}
+.ests-grande svg{width:58px;height:58px}
+.ests-grande .ganha{animation:estrela .4s cubic-bezier(.2,1.6,.4,1) backwards}
+.placar{font-family:var(--f-letreiro);font-size:44px;line-height:1;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+.placar svg{width:34px;height:34px}
+.centro{text-align:center}
+.linhas{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14.5px;background:#fff;border-radius:12px;padding:10px 14px}
+.linhas b{text-align:right}
+.conquista{display:flex;align-items:center;gap:10px;background:var(--gema);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.25}
+.conquista svg{flex:0 0 28px;width:28px;height:28px}
+.conquista b{display:block;font-family:var(--f-letreiro);font-weight:400;font-size:16px}
+.lista{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.3}
+.item>div{flex:1;min-width:0}
+.item b{display:block;font-size:15px}
+.item.apagado{opacity:.5}
+.item svg.trf{flex:0 0 30px;width:30px;height:30px}
+.preco{display:inline-flex;align-items:center;gap:5px;padding:9px 12px}
+.preco svg{width:16px;height:16px}
+.preco:disabled svg{opacity:.45}
+.pinos{display:flex;gap:3px;margin-top:4px}
+.pinos i{width:16px;height:6px;border-radius:3px;background:#DAD9CC}
+.pinos i.on{background:var(--folha)}
+.receita{background:#fff;border-radius:12px;padding:10px 12px}
+.receita b{font-family:var(--f-mao);font-weight:400;font-size:20px;line-height:1.05;display:block}
+.receita .ordem{font-size:12.5px;font-weight:600;color:var(--tinta-suave);margin-top:4px}
+.receita p{font-size:14px;margin-top:5px;line-height:1.3}
+.receita small{display:block;font-size:12px;color:var(--tinta-suave);margin-top:5px}
+.receita .passo{flex-basis:28px;width:28px;height:28px}
+.receita .passo.fogo::after{border-color:#fff}
+
+@keyframes chega{from{transform:translateY(-40px) rotate(var(--giro,0deg));opacity:0}}
+@keyframes saibom{to{transform:translateY(-70px) scale(.9);opacity:0}}
+@keyframes sairuim{to{transform:translateY(60px) rotate(14deg);opacity:0}}
+@keyframes nervoso{0%,100%{transform:rotate(var(--giro,0deg))}50%{transform:rotate(calc(var(--giro,0deg) + 1.6deg))}}
+@keyframes treme{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pula{to{transform:translateY(-3px)}}
+@keyframes pop{from{transform:scale(1.06)}}
+@keyframes voa{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-64px) scale(.82)}}
+@keyframes sobe-some{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
+@keyframes dica{from{box-shadow:0 0 0 0 var(--gema)}to{box-shadow:0 0 0 5px var(--gema)}}
+@keyframes sobe{from{transform:translateY(40px);opacity:0}}
+@keyframes estrela{from{transform:scale(0) rotate(-40deg)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}
+}
+@media (max-height:600px){
+  .trilho{min-height:132px}
+  .cuba svg{width:32px;height:32px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="titulo" class="tela">
+    <div class="trilho capa" aria-hidden="true">
+      <div class="comanda" style="--giro:-2deg"><i class="clipe"></i><p class="rab">1 PF<br>caprichado</p></div>
+      <div class="comanda" style="--giro:1.5deg"><i class="clipe"></i><p class="rab">2 pingados<br>para viagem</p></div>
+      <div class="comanda" style="--giro:-1deg"><i class="clipe"></i><p class="rab">X-salada<br>sem salada</p></div>
+    </div>
+    <div class="capa-meio">
+      <h1 class="logo">Prato<br>Cheio</h1>
+      <div id="capa-prato"></div>
+      <p class="lema">Monte o prato antes que a fome vença.</p>
+      <button id="bt-comecar" class="bt">Começar</button>
+    </div>
+    <p class="rodape">O jogo salva sozinho neste aparelho.</p>
+  </section>
+
+  <section id="mapa" class="tela" hidden>
+    <header class="topo">
+      <span class="saldo" id="saldo-moedas"></span>
+      <span class="saldo" id="saldo-est"></span>
+      <span class="vao"></span>
+      <button class="redondo bt-som" aria-label="Som"></button>
+    </header>
+    <div id="cozinhas"></div>
+    <nav id="atalhos"></nav>
+    <p class="rodape" id="rodape-mapa"></p>
+  </section>
+
+  <section id="jogo" class="tela" hidden>
+    <header class="hud">
+      <button class="redondo" id="bt-pausa" aria-label="Pausar"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="4.5" height="14" rx="1.5" fill="#fff"/><rect x="11.5" y="3" width="4.5" height="14" rx="1.5" fill="#fff"/></svg></button>
+      <div class="relogio" id="relogio"><i></i></div>
+      <b class="num" id="tempo"></b>
+      <div class="vidas" id="vidas" hidden></div>
+      <span class="saldo" id="moedas-turno"></span>
+    </header>
+    <div class="trilho" id="trilho"></div>
+    <p class="coach" id="coach" hidden></p>
+    <div class="bancada">
+      <div class="chapa" id="chapa"></div>
+      <div class="prato-area">
+        <svg id="prato" viewBox="0 0 200 150" role="img" aria-label="Prato em montagem"></svg>
+        <svg id="prato-sai" viewBox="0 0 200 150" aria-hidden="true"></svg>
+        <div id="flutua"></div>
+        <span id="combo" hidden></span>
+        <button id="bt-lixo" class="redondo" aria-label="Jogar o prato fora" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10l-1 11H6z" fill="#fff"/><rect x="3.5" y="3.5" width="13" height="2.4" rx="1.2" fill="#fff"/><rect x="8" y="2" width="4" height="2.4" rx="1" fill="#fff"/></svg></button>
+      </div>
+    </div>
+    <div class="bandeja" id="bandeja"></div>
+  </section>
+
+  <div id="folha" class="folha" hidden><div class="papel" id="papel" role="dialog" aria-modal="true"></div></div>
+</div>
+
+<script id="core">
+/* Simulação pura do Prato Cheio: não toca na tela e roda no Node para os testes.
+   Um turno (T) tem comandas que chegam, um prato em montagem e as bocas da chapa.
+   O prato não precisa ser apontado para uma comanda: cada ingrediente só entra se continuar
+   a receita de alguma comanda aberta, e o prato sai sozinho quando fecha uma receita. */
+const Sim=(()=>{
+'use strict';
+const V=4;
+const QUEIMA=7;   /* segundos que um item pronto aguenta na chapa antes de queimar */
+const TRAVA=.45;  /* segundos de mão travada depois de um toque errado */
+
+/* fogo: segundos na chapa. Quem tem fogo sai da cuba para a chapa, e da chapa para o prato. */
+const ING={
+  pao:{n:'Pão'},manteiga:{n:'Manteiga'},cafe:{n:'Café'},leite:{n:'Leite'},presunto:{n:'Presunto'},queijo:{n:'Queijo'},
+  ovo:{n:'Ovo',fogo:2.6},banana:{n:'Banana'},aveia:{n:'Aveia'},
+  arroz:{n:'Arroz'},feijao:{n:'Feijão'},bife:{n:'Bife',fogo:3.6},salada:{n:'Salada'},frango:{n:'Frango',fogo:4},
+  molho:{n:'Molho'},creme:{n:'Creme'},palha:{n:'Palha'},
+  hamburguer:{n:'Hambúrguer',fogo:3.6},batata:{n:'Batata',fogo:4},salsicha:{n:'Salsicha',fogo:3},alface:{n:'Alface'},tomate:{n:'Tomate'},
+  goma:{n:'Goma'},acai:{n:'Açaí'},coentro:{n:'Coentro'},peixe:{n:'Peixe',fogo:3.8},coco:{n:'Coco'},dende:{n:'Dendê'}
+};
+
+/* f: como o prato é desenhado (pilha, copo ou prato). p: passos, na ordem. Dentro de uma cozinha,
+   nenhuma receita pode ser o começo de outra (os testes conferem).
+   var: pedidos com mudança, como [nome, tipo, ingrediente, posição]. 'sem' tira o ingrediente, 'dobro' repete,
+   'mais' encaixa um ingrediente na posição dada. As mudanças também não podem virar o começo de outro pedido.
+   forno: segundos no fogo de um prato que vai inteiro para lá. Ele é montado no prato e, no último ingrediente,
+   pula para uma boca; pronto, um toque nele serve a comanda. Receita com forno não leva ingrediente de chapa. */
+const REC={
+  paomant:{n:'Pão com manteiga',f:'pilha',p:['pao','manteiga'],nota:'Pão francês aberto e manteiga. Passado na chapa, vira o pão na chapa das padarias.'},
+  pingado:{n:'Pingado',f:'copo',p:['cafe','leite'],nota:'Café com leite servido no copo. Em muita padaria é o primeiro pedido do dia.',var:[['café duplo','mais','cafe',1]]},
+  misto:{n:'Misto frio',f:'pilha',p:['pao','presunto','queijo','pao'],nota:'Presunto e queijo no pão, sem ir ao fogo. Tostado, vira misto-quente.',var:[['sem queijo','sem','queijo'],['sem presunto','sem','presunto']]},
+  paoovo:{n:'Pão com ovo',f:'pilha',p:['pao','ovo','pao'],nota:'Ovo frito na chapa dentro do pão francês.',var:[['com queijo','mais','queijo',2]]},
+  vitamina:{n:'Vitamina de banana',f:'copo',p:['banana','leite','aveia'],nota:'Banana batida com leite e aveia.',var:[['capricha na banana','mais','banana',1]]},
+  omelete:{n:'Omelete',f:'prato',p:['ovo','queijo','presunto'],nota:'Ovos batidos na frigideira, recheados com queijo e presunto.',var:[['sem queijo','sem','queijo']]},
+  pf:{n:'Prato feito',f:'prato',p:['arroz','feijao','bife','salada'],nota:'O PF: arroz, feijão, uma carne e salada.',var:[['com ovo','mais','ovo',3],['capricha no feijão','dobro','feijao'],['sem feijão','sem','feijao']]},
+  ovoarroz:{n:'Arroz, feijão e ovo',f:'prato',p:['arroz','feijao','ovo'],nota:'Arroz, feijão e um ovo frito por cima. Resolve qualquer dia.',var:[['sem feijão','sem','feijao']]},
+  cavalo:{n:'Bife a cavalo',f:'prato',p:['arroz','bife','ovo'],nota:'Bife com um ovo frito montado em cima. Daí o nome.',var:[['bife duplo','dobro','bife']]},
+  frangosal:{n:'Frango com salada',f:'prato',p:['frango','salada'],nota:'Filé de frango grelhado com salada.',var:[['com arroz','mais','arroz',1]]},
+  strog:{n:'Strogonoff de frango',f:'prato',p:['frango','molho','creme','arroz','palha'],nota:'A versão brasileira leva frango, molho de tomate e creme de leite. Vai com arroz e batata palha.',var:[['sem arroz','sem','arroz'],['capricha no creme','dobro','creme']]},
+  xburguer:{n:'X-burguer',f:'pilha',p:['pao','hamburguer','queijo','pao'],nota:'Pão, hambúrguer e queijo. O X vem do som de “cheese”.',var:[['sem queijo','sem','queijo'],['duplo','dobro','hamburguer']]},
+  fritas:{n:'Porção de fritas',f:'prato',p:['batata'],nota:'Batata cortada em palito e frita até dourar.'},
+  cachorro:{n:'Cachorro-quente',f:'pilha',p:['pao','salsicha','molho','palha'],nota:'Pão, salsicha, molho de tomate e batata palha por cima.',var:[['sem molho','sem','molho'],['duas salsichas','dobro','salsicha']]},
+  xsalada:{n:'X-salada',f:'pilha',p:['pao','hamburguer','queijo','alface','tomate','pao'],nota:'O X-burguer com alface e tomate.',var:[['sem tomate','sem','tomate'],['sem alface','sem','alface']]},
+  xegg:{n:'X-egg',f:'pilha',p:['pao','hamburguer','queijo','ovo','pao'],nota:'O X-burguer com um ovo frito.',var:[['dois ovos','dobro','ovo'],['sem queijo','sem','queijo']]},
+  tapqueijo:{n:'Tapioca de queijo',f:'prato',p:['goma','queijo'],forno:4.5,nota:'Goma de mandioca espalhada na frigideira quente até grudar e virar um disco. Queijo coalho por dentro, dobra e serve.'},
+  acai:{n:'Açaí com banana',f:'copo',p:['acai','banana'],nota:'Polpa de açaí batida e gelada, com banana. No Pará, de onde ele vem, come-se sem açúcar, com farinha e peixe frito.',var:[['copo grande','mais','acai',1]]},
+  tapbanana:{n:'Tapioca de banana',f:'prato',p:['goma','banana'],forno:4.5,nota:'A versão doce: banana por dentro e, em muita casa, canela por cima.'},
+  baiao:{n:'Baião de dois',f:'prato',p:['arroz','feijao','queijo','coentro'],nota:'Do Ceará: arroz e feijão cozidos juntos na mesma panela, com queijo coalho e coentro.',var:[['capricha no queijo','dobro','queijo'],['sem queijo','sem','queijo']]},
+  peixeacai:{n:'Peixe frito com açaí',f:'prato',p:['peixe','acai'],nota:'Parece invenção, mas é almoço de todo dia em Belém: peixe frito com açaí puro, sem açúcar.'},
+  moqueca:{n:'Moqueca',f:'prato',p:['peixe','coco','dende','coentro','arroz'],nota:'A baiana leva leite de coco e azeite de dendê. A capixaba não leva nenhum dos dois. Cada uma jura que a outra é só peixe ensopado.',var:[['sem coentro','sem','coentro'],['capricha no dendê','dobro','dende']]}
+};
+const valor=p=>4+2*p.length+3*p.filter(x=>ING[x].fogo).length;
+const fogoDe=p=>p.filter(x=>ING[x].fogo).length;
+for(const id in REC){const R=REC[id];R.id=id;R.fogo=fogoDe(R.p);R.v=valor(R.p)+(R.forno?3:0);
+  /* cada mudança vira {n, t, i, k, p}: k é onde o passo saiu (sem) ou entrou (dobro, mais) */
+  if(R.var)R.var=R.var.map(([n,t,i,k])=>{const p=R.p.slice();
+    if(t==='sem'){k=p.indexOf(i,1);p.splice(k,1)}else{if(t==='dobro')k=p.indexOf(i,1);p.splice(k,0,i)}
+    return{n,t,i,k,p}})}
+
+/* ing: ordem das cubas. Ingrediente novo entra sempre no fim, para as cubas antigas não mudarem de lugar.
+   fim: cozinha que só existe depois do final (antes disso nem aparece no mapa). */
+const COZ=[
+  {id:'padaria',n:'Padaria do Seu Agenor',curto:'Padaria',dono:'Seu Agenor',hora:'Manhã',req:0,ing:['pao','manteiga','cafe','leite','presunto','queijo','ovo','banana','aveia']},
+  {id:'restaurante',n:'Restaurante da Dona Zuleide',curto:'Restaurante',dono:'Dona Zuleide',hora:'Almoço',req:5,ing:['arroz','feijao','bife','salada','ovo','frango','molho','creme','palha']},
+  {id:'lanchonete',n:'Lanchonete da Jô',curto:'Lanchonete',dono:'Jô',hora:'Noite',req:12,ing:['pao','hamburguer','queijo','batata','salsicha','molho','palha','alface','tomate','ovo']},
+  {id:'quintal',n:'Quintal da Tia Dalva',curto:'Quintal',dono:'Tia Dalva',hora:'Domingo',req:18,fim:1,ing:['goma','queijo','acai','banana','arroz','feijao','coentro','peixe','coco','dende']}
+];
+
+/* maxT: comandas ao mesmo tempo. int: segundos entre chegadas. pac: paciência base. dur: duração do turno.
+   est: moedas para 1, 2 e 3 estrelas (saem de wip/metas.js). pressa: chance de freguês apressado.
+   var: chance de o pedido vir com mudança, quando a receita tem alguma. */
+const NIV=[
+  {id:'p1',c:0,n:'Primeiro freguês',r:['paomant','pingado'],maxT:1,int:2.2,pac:20,dur:45,est:[120,355,465],dica:1},
+  {id:'p2',c:0,n:'Fila na porta',r:['paomant','pingado','misto'],maxT:2,int:2.4,pac:19,dur:60,est:[150,375,565]},
+  {id:'p3',c:0,n:'Chapa quente',r:['paomant','pingado','misto','paoovo'],maxT:2,int:2.3,pac:19,dur:60,est:[115,305,445],novo:'chapa',dica:1},
+  {id:'p4',c:0,n:'Café reforçado',r:['pingado','misto','paoovo','vitamina','omelete'],maxT:2,int:2.1,pac:18,dur:60,est:[105,245,455]},
+  {id:'p5',c:0,n:'Hora do rush',r:['paomant','pingado','misto','paoovo','vitamina','omelete'],maxT:3,int:1.8,pac:18,dur:70,est:[125,290,575],novo:'tres'},
+  {id:'r1',c:1,n:'O famoso PF',r:['ovoarroz','pf'],maxT:2,int:2.3,pac:20,dur:60,est:[80,235,395]},
+  {id:'r2',c:1,n:'Montado no bife',r:['ovoarroz','pf','cavalo'],maxT:2,int:2.1,pac:19,dur:60,est:[70,220,350]},
+  {id:'r3',c:1,n:'Mesa para três',r:['ovoarroz','pf','cavalo','frangosal'],maxT:3,int:2,pac:19,dur:65,est:[65,185,325]},
+  {id:'r4',c:1,n:'Batata palha por cima',r:['ovoarroz','pf','cavalo','frangosal','strog'],maxT:3,int:1.9,pac:18,dur:65,est:[60,165,310]},
+  {id:'r5',c:1,n:'Almoço de domingo',r:['ovoarroz','pf','cavalo','frangosal','strog'],maxT:3,int:1.6,pac:17,dur:75,est:[65,190,350],pressa:.22,novo:'pressa'},
+  {id:'l1',c:2,n:'Abre a chapa',r:['fritas','xburguer'],maxT:2,int:2.1,pac:19,dur:60,est:[65,145,255]},
+  {id:'l2',c:2,n:'Molho e batata palha',r:['fritas','xburguer','cachorro'],maxT:3,int:2,pac:18,dur:65,est:[65,160,325]},
+  {id:'l3',c:2,n:'Salada conta como dieta',r:['fritas','xburguer','cachorro','xsalada'],maxT:3,int:1.8,pac:18,dur:65,var:.25,novo:'var',est:[60,160,310]},
+  {id:'l4',c:2,n:'Com ovo, por favor',r:['fritas','xburguer','cachorro','xsalada','xegg'],maxT:3,int:1.7,pac:17,dur:70,var:.25,est:[55,175,320],pressa:.2},
+  {id:'l5',c:2,n:'Sábado à noite',r:['fritas','xburguer','cachorro','xsalada','xegg'],maxT:3,int:1.4,pac:16,dur:80,var:.35,est:[65,195,355],pressa:.3},
+  {id:'q1',c:3,n:'Tapioca na frigideira',r:['tapqueijo','acai'],maxT:2,int:1.6,pac:16,dur:60,est:[205,495,600],novo:'forno',dica:1},
+  {id:'q2',c:3,n:'Doce ou salgada',r:['tapqueijo','acai','tapbanana'],maxT:3,int:1.35,pac:15,dur:65,est:[210,500,785]},
+  {id:'q3',c:3,n:'Dois na mesma panela',r:['tapqueijo','acai','tapbanana','baiao'],maxT:3,int:1.3,pac:14,dur:65,est:[180,445,795],var:0.35},
+  {id:'q4',c:3,n:'Almoço em Belém',r:['tapqueijo','acai','tapbanana','baiao','peixeacai'],maxT:3,int:1.4,pac:14,dur:70,est:[175,420,725],var:0.4,pressa:0.2},
+  {id:'q5',c:3,n:'Baiana ou capixaba',r:['tapqueijo','acai','tapbanana','baiao','peixeacai','moqueca'],maxT:3,int:1.25,pac:13,dur:80,est:[160,405,795],var:0.4,pressa:0.3}
+];
+const NIVEL={};for(const L of NIV)NIVEL[L.id]=L;
+const ULTIMO='l5';
+
+/* p: preço de cada degrau. e: efeito de cada degrau. */
+const UPG=[
+  {id:'turbo',n:'Chapa turbo',d:'Tudo fica pronto mais rápido.',p:[250,700],e:[.25,.5]},
+  {id:'boca',n:'Mais uma boca',d:'Um lugar a mais na chapa.',p:[600],e:[1]},
+  {id:'sorriso',n:'Balcão simpático',d:'A freguesia espera mais antes de ir embora.',p:[300,800],e:[.15,.3]},
+  {id:'caixinha',n:'Caixinha de gorjeta',d:'Gorjetas maiores.',p:[400,1000],e:[.3,.6]}
+];
+const efeito=(id,up)=>{const u=UPG.find(x=>x.id===id),n=(up&&up[id])||0;return n?u.e[Math.min(n,u.e.length)-1]:0};
+
+/* seg: secreto, só aparece no álbum depois de conquistado. depois: só é listado depois do final. dia: só é listado com o prato do dia aberto. var: só é listado depois do primeiro pedido com mudança. */
+const TROF=[
+  {id:'primeiro',n:'Saiu o primeiro',d:'Sirva um prato.'},
+  {id:'tres',n:'Três estrelas',d:'Feche um turno com três estrelas.'},
+  {id:'limpo',n:'Mão firme',d:'Um turno com duas comandas ou mais sem errar nenhum toque, com pelo menos 12 pratos.'},
+  {id:'seq',n:'Embalado',d:'Vinte pratos seguidos sem errar.'},
+  {id:'casa',n:'Ninguém saiu com fome',d:'Num turno de três comandas, sirva 12 pratos sem perder freguês.'},
+  {id:'caderno',n:'Caderno cheio',d:'Faça todas as receitas pelo menos uma vez.'},
+  {id:'fim',n:'Sábado à noite',d:'Feche o último turno da lanchonete.'},
+  {id:'tudo',n:'Tudo nos trinques',d:'Três estrelas em todos os turnos.'},
+  {id:'chef',n:'Sabe de cor',d:'Ganhe 5 chapéus de chef.',depois:1},
+  {id:'rodizio',n:'Não para de chegar',d:'Sirva 30 pratos num rodízio.',depois:1},
+  {id:'familia',n:'Da família',d:'Feche o último turno do Quintal.',depois:1},
+  {id:'bombeiro',n:'Chama o bombeiro',d:'Queimou três coisas num turno só.',seg:1},
+  {id:'apito',n:'No apito',d:'Serviu um prato no último instante do turno.',seg:1},
+  {id:'greve',n:'Greve',d:'Fechou um turno sem servir nada.',seg:1},
+  {id:'ovo',n:'Rei do ovo',d:'Fritou 50 ovos.',seg:1},
+  {id:'razao',n:'O freguês tem sempre razão',d:'Sirva 25 pedidos com mudança.',var:1},
+  {id:'fiel',n:'Freguês fiel',d:'Jogue o prato do dia três dias seguidos.',dia:1},
+  {id:'semana',n:'Sete dias de avental',d:'Jogou o prato do dia sete dias seguidos.',seg:1}
+];
+
+/* ---------- jogo salvo ---------- */
+function novoJogo(){return{v:V,moedas:0,total:0,est:{},rec:{},chef:{},feitos:{},upg:{},trof:{},rod:{},cont:{turnos:0,pratos:0,ovos:0,vars:0},visto:{},fim:false,
+  dia:{d:'',melhor:0,pratos:0,tent:0,marcas:'',seq:0,maior:0,dias:0}}}
+/* Aceita jogos salvos de versões antigas (ou incompletos) e completa o que faltar, sem apagar o que existe. */
+function migrar(g){
+  if(!g||typeof g!=='object'||Array.isArray(g))return novoJogo();
+  const b=novoJogo();
+  for(const k in b){
+    const padrao=b[k];
+    if(padrao&&typeof padrao==='object'){
+      if(!g[k]||typeof g[k]!=='object'||Array.isArray(g[k]))g[k]=padrao;
+      else for(const j in padrao)if(typeof g[k][j]!==typeof padrao[j])g[k][j]=padrao[j];
+    }else if(typeof g[k]!==typeof padrao)g[k]=padrao;
+  }
+  g.moedas=Math.max(0,Math.floor(g.moedas)||0);g.total=Math.max(g.moedas,Math.floor(g.total)||0);
+  for(const id in g.est)if(!NIVEL[id])delete g.est[id];else g.est[id]=Math.max(0,Math.min(3,g.est[id]|0));
+  for(const id in g.upg){const u=UPG.find(x=>x.id===id);if(!u)delete g.upg[id];else g.upg[id]=Math.max(0,Math.min(u.p.length,g.upg[id]|0))}
+  if((g.est[ULTIMO]||0)>=1)g.fim=true;
+  g.v=V;return g;
+}
+
+const totalEst=G=>NIV.reduce((s,L)=>s+(G.est[L.id]||0),0);
+const cozAberta=(G,c)=>(!COZ[c].fim||!!G.fim)&&totalEst(G)>=COZ[c].req;
+function nivAberto(G,id){const i=NIV.findIndex(L=>L.id===id),L=NIV[i];if(!L||!cozAberta(G,L.c))return false;const ant=NIV[i-1];return !ant||ant.c!==L.c||(G.est[ant.id]||0)>=1}
+const lojaAberta=G=>(G.est.p3||0)>=1;
+const precoUpg=(G,id)=>{const u=UPG.find(x=>x.id===id),n=G.upg[id]||0;return n<u.p.length?u.p[n]:null};
+function comprar(G,id){const p=precoUpg(G,id);if(p===null||G.moedas<p)return false;G.moedas-=p;G.upg[id]=(G.upg[id]||0)+1;return true}
+const receitasDaCoz=c=>{const s=[];for(const L of NIV)if(L.c===c)for(const r of L.r)if(!s.includes(r))s.push(r);return s};
+/* As cubas do turno: da primeira até a última que alguma receita usa, sem pular, para nenhuma mudar de lugar de um turno para o outro. */
+const usa=(L,r,i)=>REC[r].p.includes(i)||!!(L.var&&REC[r].var&&REC[r].var.some(v=>v.p.includes(i)));
+const bandeja=L=>{const ing=COZ[L.c].ing;let n=0;ing.forEach((i,k)=>{if(L.r.some(r=>usa(L,r,i)))n=k+1});return ing.slice(0,n)};
+const temChapa=L=>L.r.some(r=>REC[r].fogo>0||REC[r].forno);
+function receitasNovas(L){const i=NIV.indexOf(L);if(i<0)return[];const antes=new Set();for(let j=0;j<i;j++)for(const r of NIV[j].r)antes.add(r);return L.r.filter(r=>!antes.has(r))}
+const estrelasDe=(L,moedas)=>L.est?L.est.filter(m=>moedas>=m).length:0;
+
+/* ---------- prato do dia ---------- */
+/* Um turno por dia, igual para todo mundo: a data escolhe a cozinha, quatro receitas, a regra e a semente.
+   Não usa as melhorias de ninguém. so: regra que só vale em uma cozinha. */
+const REGRAS=[
+  {id:'pressa',n:'Todo mundo com pressa',d:'Todo freguês chega com pressa: espera pouco e a gorjeta vale o dobro.'},
+  {id:'boca',n:'Chapa com uma boca só',d:'A outra boca pifou. Na chapa, uma coisa de cada vez.'},
+  {id:'fogo',n:'Fogo alto',d:'Tudo fica pronto na metade do tempo e queima em três segundos.'},
+  {id:'excursao',n:'Chegou a excursão',d:'As comandas chegam quase sem intervalo.'},
+  {id:'contra',n:'Dia do contra',d:'Todo prato é montado de trás para a frente. A comanda já mostra a ordem do dia.'},
+  {id:'cabeca',n:'Tudo de cabeça',d:'A comanda mostra só o nome do prato. Vale 50% a mais.',so:0},
+  {id:'chato',n:'Dia do freguês exigente',d:'Quase todo pedido vem com uma mudança: sem isso, dobro daquilo. O que sai vem riscado na comanda; o que entra a mais, contornado.'}
+];
+const diaNum=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5):NaN};
+const picado=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const diaAberto=G=>(G.est.p5||0)>=1;
+function regraCrua(n){const c=((n%3)+3)%3,cand=REGRAS.filter(x=>x.so===undefined||x.so===c);return{c,cand,i:picado('regra'+n)%cand.length}}
+/* a regra não repete a de ontem; para saber a de ontem olha até uma semana para trás */
+function regraDe(n,f){const {c,cand,i}=regraCrua(n);let r=cand[i];if(f>0&&r.id===regraDe(n-1,f-1).r.id)r=cand[(i+1)%cand.length];return{c,r}}
+function nivelDoDia(data){
+  const n=diaNum(data);if(isNaN(n))throw new Error('data inválida: '+data);
+  const {c,r:regra}=regraDe(n,7),todas=receitasDaCoz(c),S={rs:picado('menu'+data)};
+  let r=todas;
+  for(let t=0;t<12;t++){const e=todas.map(x=>[rnd(S),x]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1]);
+    r=todas.filter(x=>e.includes(x));if(r.some(x=>REC[x].fogo>0))break}
+  const L={id:'dia',c,n:regra.n,r,maxT:3,int:1.9,pac:18,dur:60,regra:regra.id,data};
+  if(regra.id==='pressa')L.pressa=1;
+  if(regra.id==='excursao')L.int=1.05;
+  if(regra.id==='chato')L.var=1;
+  return L;
+}
+/* dias seguidos que ainda valem em "hoje": a sequência morre se passar um dia sem jogar */
+const seqDoDia=(G,hoje)=>{const a=diaNum(G.dia.d),b=diaNum(hoje);return a===b||a===b-1?G.dia.seq:0};
+
+/* ---------- turno ---------- */
+function rnd(T){let t=T.rs=(T.rs+0x6D2B79F5)>>>0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+
+/* id: um nível ('p1'…), 'rod-<cozinha>' para o rodízio, que não tem relógio e acaba no terceiro freguês perdido,
+   ou 'dia' para o prato do dia (op.data = 'AAAA-MM-DD'). */
+function novoTurno(G,id,seed,op){
+  op=op||{};let up=(G&&G.upg)||{};
+  let L=NIVEL[id],rod=false;
+  if(id==='dia'){L=nivelDoDia(op.data);up={};seed=picado('turno'+op.data)}
+  else if(!L){const c=COZ.findIndex(k=>'rod-'+k.id===id);if(c<0)throw new Error('turno desconhecido: '+id);
+    rod=true;L={id,c,n:'Rodízio',r:receitasDaCoz(c),maxT:3,int:2.3,pac:20,dur:Infinity,pressa:.15,var:.2}}
+  const T={id,L,rod,rs:(seed>>>0)||1,t:0,dur:L.dur,tickets:[],prato:[],
+    bocas:new Array(2+efeito('boca',up)).fill(null),vel:1+efeito('turbo',up),pacM:1+efeito('sorriso',up),gorjM:1+efeito('caixinha',up),
+    queima:QUEIMA,contra:false,
+    cabeca:!!op.cabeca&&id!=='dia',prox:.7,ultR:null,nId:0,combo:0,maxCombo:0,moedas:0,serv:0,vars:0,foram:0,erros:0,queim:0,lixos:0,ovos:0,apito:false,
+    marcas:'',vidas:rod?3:0,trava:0,feitos:{},fx:[],fim:false};
+  if(L.regra==='boca')T.bocas=[null];
+  if(L.regra==='fogo'){T.vel*=2;T.queima=3}
+  if(L.regra==='cabeca')T.cabeca=true;
+  if(L.regra==='contra')T.contra=true;
+  return T;
+}
+/* O rodízio aperta sem parar conforme os pratos saem: a paciência cai até 22% e as comandas chegam até quatro vezes mais rápido. */
+const apertoPac=T=>T.rod?Math.max(.22,1/(1+T.serv/35)):1;
+const apertoInt=T=>T.rod?Math.max(.25,1/(1+T.serv/30)):1;
+
+function escolher(T){
+  const rs=T.L.r,w=rs.map((r,i)=>i===rs.length-1&&rs.length>2&&!T.rod?1.6:1),tot=w.reduce((a,b)=>a+b,0);
+  let r=rs[0];
+  for(let n=0;n<2;n++){let x=rnd(T)*tot,i=0;while(i<rs.length-1&&x>=w[i]){x-=w[i];i++}r=rs[i];if(r!==T.ultR||rnd(T)>.7)break}
+  return r;
+}
+function chegar(T){
+  const L=T.L,r=escolher(T),R=REC[r],pressa=!!L.pressa&&rnd(T)<L.pressa;
+  /* cada comanda carrega os próprios passos (p) e o próprio valor (val): pode vir com mudança (vr) ou, no dia do contra, de trás para a frente */
+  let p=R.p,vr=null;
+  if(L.var&&R.var&&rnd(T)<L.var){vr=R.var[Math.floor(rnd(T)*R.var.length)];p=vr.p}
+  if(T.contra)p=p.slice().reverse();
+  const pac=(L.pac+1.5*p.length+2.5*fogoDe(p)+(R.forno?3:0))*T.pacM*(pressa?.62:1)*apertoPac(T);
+  const tk={id:++T.nId,r,p,vr,val:valor(p)+(vr?2:0)+(R.forno?3:0),pac,pacMax:pac,pressa,cli:Math.floor(rnd(T)*1e6)};
+  T.tickets.push(tk);T.ultR=r;T.prox=L.int*apertoInt(T)*(.8+.4*rnd(T));T.fx.push({k:'chega',id:tk.id});
+}
+function acabar(T){if(T.fim)return;T.fim=true;T.fx.push({k:'fim'})}
+const casa=(tk,prato)=>{const p=tk.p;if(p.length<prato.length)return false;for(let i=0;i<prato.length;i++)if(p[i]!==prato[i])return false;return true};
+/* comandas que o prato atual ainda pode virar */
+const casam=T=>T.tickets.filter(tk=>casa(tk,T.prato));
+const igual=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+/* comandas que já têm o prato delas no fogo (cada prato no fogo cobre a comanda igual mais apertada) */
+function noFogo(T){const s=[];
+  for(const b of T.bocas){if(!b||!b.prato||b.e==='queimado')continue;let al=null;
+    for(const tk of T.tickets)if(!s.includes(tk.id)&&igual(tk.p,b.prato)&&(!al||tk.pac<al.pac))al=tk;
+    if(al)s.push(al.id)}
+  return s}
+/* ingredientes que cabem agora no prato (para as dicas: ignora comanda que já está com o prato no fogo) */
+function proximos(T){const s=[],k=T.prato.length,nf=noFogo(T);for(const tk of casam(T)){if(nf.includes(tk.id))continue;const x=tk.p[k];if(x&&!s.includes(x))s.push(x)}return s}
+function forma(T){if(!T.prato.length)return null;const c=casam(T);return c.length?REC[c[0].r].f:'prato'}
+
+function passo(T,dt){
+  if(T.fim)return;
+  T.t+=dt;if(T.trava>0)T.trava=Math.max(0,T.trava-dt);
+  let saiu=false;
+  for(let i=T.tickets.length-1;i>=0;i--){const k=T.tickets[i];k.pac-=dt;
+    if(k.pac<=0){T.tickets.splice(i,1);T.foram++;T.combo=0;saiu=true;T.marcas+='x';T.fx.push({k:'foi',id:k.id});if(T.rod)T.vidas--}}
+  /* o prato que ficou sem comanda vai embora sozinho */
+  if(saiu&&T.prato.length&&!casam(T).length){T.prato=[];T.fx.push({k:'caiu'})}
+  if(T.rod&&T.vidas<=0){acabar(T);return}
+  for(let i=0;i<T.bocas.length;i++){const b=T.bocas[i];if(!b||b.e==='queimado')continue;
+    b.t+=dt*(b.e==='cru'?T.vel:1);
+    if(b.e==='cru'&&b.t>=(b.prato?REC[b.r].forno:ING[b.ing].fogo)){b.e='pronto';b.t=0;T.fx.push({k:'pronto',i})}
+    else if(b.e==='pronto'&&b.t>=T.queima){b.e='queimado';T.queim++;T.fx.push({k:'queimou',i})}}
+  T.prox-=dt;if(!T.tickets.length&&T.prox>.6)T.prox=.6;
+  if(T.prox<=0&&T.tickets.length<T.L.maxT)chegar(T);
+  if(T.t>=T.dur)acabar(T);
+}
+
+/* itens: o prato que veio pronto do fogo; sem isso, serve o prato da bancada */
+function servir(T,tk,itens){
+  T.tickets.splice(T.tickets.indexOf(tk),1);
+  const frac=Math.max(0,tk.pac/tk.pacMax),gorj=Math.round(tk.val*.5*frac*T.gorjM*(tk.pressa?2:1));
+  T.combo++;if(T.combo>T.maxCombo)T.maxCombo=T.combo;
+  const ganho=Math.round((tk.val+gorj)*(1+.1*Math.min(T.combo-1,5))*(T.cabeca?1.5:1));
+  T.moedas+=ganho;T.serv++;if(tk.vr)T.vars++;T.marcas+=frac>.5?'a':'b';T.feitos[tk.r]=(T.feitos[tk.r]||0)+1;if(T.dur-T.t<=.4)T.apito=true;
+  const prato=itens||T.prato;if(!itens)T.prato=[];T.fx.push({k:'serviu',id:tk.id,r:tk.r,ganho,gorj,combo:T.combo,prato});
+}
+/* põe um ingrediente no prato, se ele continuar alguma comanda */
+function por(T,ing){
+  const k=T.prato.length,c=casam(T).filter(tk=>tk.p[k]===ing);
+  if(!c.length){T.erros++;T.combo=0;T.trava=TRAVA;T.fx.push({k:'erro',ing});return 'erro'}
+  let al=null;for(const tk of c)if(tk.p.length===k+1&&(!al||tk.pac<al.pac))al=tk;
+  if(al&&REC[al.r].forno){ /* prato que vai inteiro ao fogo: sai da bancada para uma boca livre */
+    const i=T.bocas.indexOf(null);if(i<0){T.fx.push({k:'cheio'});return 'cheio'}
+    T.bocas[i]={r:al.r,prato:T.prato.concat(ing),t:0,e:'cru'};T.prato=[];T.fx.push({k:'forno',i,r:al.r});return 'forno'}
+  T.prato.push(ing);
+  if(al){servir(T,al);return 'serviu'}
+  T.fx.push({k:'pos',ing,n:k+1});return 'ok';
+}
+/* toque numa cuba */
+function tocar(T,ing){
+  if(T.fim)return 'fim';if(T.trava>0)return 'trava';
+  if(!ING[ing]||!bandeja(T.L).includes(ing))return 'nada';
+  if(ING[ing].fogo){const i=T.bocas.indexOf(null);if(i<0){T.fx.push({k:'cheio'});return 'cheio'}
+    T.bocas[i]={ing,t:0,e:'cru'};T.fx.push({k:'fogo',i,ing});return 'fogo'}
+  return por(T,ing);
+}
+/* toque numa boca da chapa */
+function pegar(T,i){
+  if(T.fim)return 'fim';if(T.trava>0)return 'trava';
+  const b=T.bocas[i];if(!b)return 'nada';
+  if(b.e==='queimado'){T.bocas[i]=null;T.fx.push({k:'limpou',i});return 'limpou'}
+  if(b.e==='cru'){T.fx.push({k:'cru',i});return 'cru'}
+  if(b.prato){ /* prato inteiro, pronto: serve a comanda igual mais apertada, se ainda houver alguma */
+    let al=null;for(const tk of T.tickets)if(igual(tk.p,b.prato)&&(!al||tk.pac<al.pac))al=tk;
+    if(!al){T.fx.push({k:'semdono',i});return 'semdono'}
+    T.bocas[i]=null;T.fx.push({k:'tirou',i});servir(T,al,b.prato);return 'serviu'}
+  const r=por(T,b.ing);if(r!=='erro'){T.bocas[i]=null;T.fx.push({k:'tirou',i});if(b.ing==='ovo')T.ovos++}
+  return r;
+}
+function lixo(T){if(T.fim||!T.prato.length)return false;T.prato=[];T.lixos++;T.fx.push({k:'lixo'});return true}
+
+/* Fecha o turno: soma no jogo salvo, calcula estrelas e troféus. Devolve o resumo para a tela de resultado. */
+function fechar(G,T){
+  const L=T.L,res={moedas:T.moedas,serv:T.serv,foram:T.foram,erros:T.erros,maxCombo:T.maxCombo,est:0,antes:0,recorde:false,chef:false,final:false,trof:[],abriu:[]};
+  const cozAntes=COZ.map((c,i)=>cozAberta(G,i)),lojaAntes=lojaAberta(G),diaAntes=diaAberto(G);
+  G.moedas+=T.moedas;G.total+=T.moedas;G.cont.turnos++;G.cont.pratos+=T.serv;G.cont.ovos+=T.ovos;G.cont.vars+=T.vars;
+  for(const r in T.feitos)G.feitos[r]=(G.feitos[r]||0)+T.feitos[r];
+  if(T.rod){const c=COZ[L.c].id,b=G.rod[c]||0;if(T.moedas>b){G.rod[c]=T.moedas;res.recorde=true}}
+  else if(T.id==='dia'){
+    /* vale o melhor do dia; jogar em dias seguidos soma na sequência */
+    const D=G.dia,d=L.data;
+    if(D.d!==d){D.seq=diaNum(D.d)===diaNum(d)-1?D.seq+1:1;D.d=d;D.tent=0;D.melhor=0;D.dias++}
+    D.tent++;
+    if(D.tent===1||T.moedas>D.melhor){res.recorde=D.tent>1;D.melhor=T.moedas;D.pratos=T.serv;D.marcas=T.marcas}
+    if(D.seq>D.maior)D.maior=D.seq;
+    res.dia={melhor:D.melhor,tent:D.tent,seq:D.seq};
+  }else{
+    res.est=estrelasDe(L,T.moedas);res.antes=G.est[L.id]||0;
+    if(res.est>res.antes)G.est[L.id]=res.est;
+    if(T.moedas>(G.rec[L.id]||0)){res.recorde=(G.rec[L.id]||0)>0;G.rec[L.id]=T.moedas}
+    if(T.cabeca&&res.est>=2&&!G.chef[L.id]){G.chef[L.id]=1;res.chef=true}
+    if(L.id===ULTIMO&&res.est>=1&&!G.fim){G.fim=true;res.final=true}
+  }
+  COZ.forEach((c,i)=>{if(!cozAntes[i]&&cozAberta(G,i))res.abriu.push(c.n)});
+  if(!lojaAntes&&lojaAberta(G))res.abriu.push('Melhorias');
+  if(!diaAntes&&diaAberto(G))res.abriu.push('Prato do dia');
+  const ok={
+    primeiro:G.cont.pratos>=1,tres:res.est>=3,limpo:!T.erros&&T.serv>=12&&L.maxT>=2,seq:T.maxCombo>=20,casa:!T.foram&&T.serv>=12&&L.maxT>=3,
+    caderno:Object.keys(REC).every(r=>G.feitos[r]||!COZ.some((C,c)=>!C.fim&&receitasDaCoz(c).includes(r))),fim:G.fim,
+    tudo:NIV.every(n=>COZ[n.c].fim||(G.est[n.id]||0)>=3),familia:(G.est.q5||0)>=1,
+    chef:Object.keys(G.chef).length>=5,rodizio:T.rod&&T.serv>=30,
+    bombeiro:T.queim>=3,apito:T.apito,greve:!T.rod&&T.serv===0,ovo:G.cont.ovos>=50,
+    fiel:G.dia.seq>=3,semana:G.dia.seq>=7,razao:G.cont.vars>=25
+  };
+  for(const t of TROF)if(ok[t.id]&&!G.trof[t.id]){G.trof[t.id]=1;res.trof.push(t.id)}
+  return res;
+}
+
+return{V,QUEIMA,TRAVA,ING,REC,COZ,NIV,NIVEL,UPG,TROF,ULTIMO,novoJogo,migrar,totalEst,cozAberta,nivAberto,lojaAberta,precoUpg,comprar,efeito,
+  receitasDaCoz,bandeja,temChapa,receitasNovas,estrelasDe,novoTurno,passo,tocar,pegar,lixo,casam,proximos,noFogo,forma,fechar,
+  REGRAS,diaNum,diaAberto,nivelDoDia,seqDoDia};
+})();
+</script>
+
+<script id="ui">
+'use strict';
+const $=s=>document.querySelector(s);
+const sv=(dentro,vb,cls)=>`<svg viewBox="${vb||'0 0 40 40'}"${cls?` class="${cls}"`:''} aria-hidden="true">${dentro}</svg>`;
+
+/* ---------- desenhos ---------- */
+/* Cada ingrediente é um desenho de 40x40. Quem vai à chapa tem duas caras: cru (na cuba) e pronto (na comanda e no prato). */
+const GRELHA='<path d="M11 18l12 6M17 15l12 6" stroke="#3F2010" stroke-width="1.7" stroke-linecap="round"/>';
+const ICO={
+  pao:()=>'<ellipse cx="20" cy="21" rx="16" ry="10" fill="#D9963F"/><ellipse cx="20" cy="19" rx="14" ry="7" fill="#EDB96F"/><path d="M12 16l3 6M19 15l3 7M26 16l3 6" stroke="#B87424" stroke-width="2.2" stroke-linecap="round"/>',
+  manteiga:()=>'<path d="M6 19l8-5h20l-8 5z" fill="#FFF3B8"/><rect x="6" y="19" width="20" height="10" fill="#FFE27A"/><path d="M26 19l8-5v10l-8 5z" fill="#EFC748"/>',
+  cafe:()=>'<path d="M29 17h2a4 4 0 0 1 0 8h-3" fill="none" stroke="#fff" stroke-width="5"/><path d="M29 17h2a4 4 0 0 1 0 8h-3" fill="none" stroke="#9AAAAE" stroke-width="1.4"/><path d="M8 14h21v7a10 10 0 0 1-10 10h-1a10 10 0 0 1-10-10z" fill="#fff" stroke="#9AAAAE" stroke-width="1.4"/><ellipse cx="18.5" cy="14.5" rx="9" ry="2.6" fill="#5A3620"/><path d="M15 9c-1.500-2 1.500-3 0-5M21 9c-1.500-2 1.500-3 0-5" stroke="#9AAAAE" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  leite:()=>'<rect x="15" y="4" width="10" height="5" rx="1.5" fill="#3B7DD8"/><path d="M14 9h12v4l3 5v15a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V18l3-5z" fill="#fff" stroke="#9AAAAE" stroke-width="1.4"/><rect x="11.700" y="21" width="16.600" height="8" fill="#3B7DD8"/>',
+  presunto:()=>'<circle cx="20" cy="20" r="14" fill="#F29AA8"/><circle cx="20" cy="20" r="12.500" fill="none" stroke="#FBD0D6" stroke-width="3"/><path d="M13 21a7 7 0 0 1 7-7" stroke="#E57A8C" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  queijo:()=>'<path d="M5 26L33 12l2 7v12H5z" fill="#F6B626"/><path d="M5 26l28-14 2 7z" fill="#FFD45C"/><circle cx="13" cy="28" r="2.4" fill="#D9960F"/><circle cx="24" cy="25" r="3" fill="#D9960F"/><circle cx="30" cy="28.500" r="1.6" fill="#D9960F"/>',
+  ovo:c=>c?'<path d="M8 22c-3-8 5-15 13-13 8-3 15 5 12 12 2 8-7 13-14 10-7 2-12-3-11-9z" fill="#fff" stroke="#C4D0CE" stroke-width="1.3"/><circle cx="21" cy="20" r="6.500" fill="#F6B626"/><circle cx="19" cy="18" r="1.8" fill="#FFE08A"/>'
+    :'<ellipse cx="20" cy="21" rx="11" ry="14" fill="#F6E7CF" stroke="#D2BD97" stroke-width="1.3"/><ellipse cx="16" cy="15" rx="3" ry="4.500" fill="#fff" opacity=".85"/>',
+  banana:()=>'<path d="M7 11c1 14 14 22 27 15l-2-4c-9 3-18-2-21-12z" fill="#FFD23F"/><path d="M12 13c3 8 10 12 19 10" stroke="#E5B21E" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M7 11l4-1-1-3-3 1z" fill="#7A5A1E"/>',
+  aveia:()=>'<path d="M11 14h18l3 16a3 3 0 0 1-3 4H11a3 3 0 0 1-3-4z" fill="#D8B988"/><path d="M12 14c2-3 2-5 0-8h16c-2 3-2 5 0 8z" fill="#C19B62"/><ellipse cx="20" cy="24" rx="6" ry="4.500" fill="#F4E8CB"/>',
+  arroz:()=>'<path d="M5 29a15 15 0 0 1 30 0z" fill="#FDFBF4" stroke="#93A3A0" stroke-width="1.400"/><path d="M13 24l2-1M19 20l2 1M25 24l2-1M17 26l2 1M22 16l2 1M10 27h2M27 27h2" stroke="#A9B6B2" stroke-width="1.5" stroke-linecap="round"/>',
+  feijao:()=>'<path d="M5 29a15 13 0 0 1 30 0z" fill="#5E3119"/><ellipse cx="14" cy="24" rx="3.200" ry="2.100" fill="#8C5233"/><ellipse cx="22" cy="20" rx="3.200" ry="2.100" fill="#8C5233"/><ellipse cx="27" cy="25" rx="3.200" ry="2.100" fill="#8C5233"/><ellipse cx="19" cy="26.500" rx="3" ry="2" fill="#3F1F0E"/>',
+  bife:c=>`<path d="M6 22c-1-8 7-13 15-11 8-2 15 3 13 10-1 7-8 10-15 9-7 1-12-2-13-8z" fill="${c?'#7A4428':'#C7473F'}"/><path d="M9 21c0-6 6-8 11-7" stroke="${c?'#A9683F':'#F3C9BE'}" stroke-width="2.4" fill="none" stroke-linecap="round"/>${c?GRELHA.replace('M11 18l12 6M17 15l12 6','M14 19l11 6M20 17l10 5'):''}`,
+  salada:()=>'<path d="M5 25c-2-8 4-14 10-12 3-5 12-4 13 2 6 1 7 9 2 12-6 6-21 6-25-2z" fill="#6DBE45"/><path d="M10 22c3-3 6-4 10-4" stroke="#3F8F2A" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="26" cy="25" r="7" fill="#E0452B"/><circle cx="26" cy="25" r="3.500" fill="#F27A63"/>',
+  frango:c=>`<path d="M24 23l8 8" stroke="#F4EEE0" stroke-width="4.500" stroke-linecap="round"/><circle cx="33.500" cy="30" r="2.700" fill="#F4EEE0"/><circle cx="30" cy="33.500" r="2.700" fill="#F4EEE0"/><ellipse cx="17" cy="17" rx="13" ry="10.500" fill="${c?'#C47A27':'#F0B9A4'}" transform="rotate(40 17 17)"/><path d="M10 14c2-4 6-6 10-5" stroke="${c?'#E3A04B':'#FADDD2'}" stroke-width="2.400" fill="none" stroke-linecap="round"/>`,
+  molho:()=>'<path d="M17 3h6l1 8h-8z" fill="#fff" stroke="#9AAAAE" stroke-width="1.2"/><rect x="12" y="11" width="16" height="25" rx="4" fill="#C92F25"/><rect x="12" y="19" width="16" height="9" fill="#fff"/><circle cx="20" cy="23.500" r="2.800" fill="#C92F25"/>',
+  creme:()=>'<rect x="9" y="8" width="22" height="27" rx="2.500" fill="#fff" stroke="#9AAAAE" stroke-width="1.4"/><rect x="9" y="15" width="22" height="10" fill="#2F6FB5"/><path d="M14 20c3-3 9-3 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 30h10" stroke="#9AAAAE" stroke-width="1.6" stroke-linecap="round"/>',
+  palha:()=>'<g stroke="#F2C230" stroke-width="2.700" stroke-linecap="round"><path d="M8 28l9-6M12 20l10 3M20 31l9-7M17 14l8 4M26 18l7 5M9 23l7 8M22 27l10 3M14 11l6 5M27 11l4 6"/></g><g stroke="#D9A413" stroke-width="2.700" stroke-linecap="round"><path d="M14 26l8-3M24 15l5 5"/></g>',
+  hamburguer:c=>`<ellipse cx="20" cy="22.500" rx="15" ry="9" fill="${c?'#4E2715':'#B95B54'}"/><ellipse cx="20" cy="19.500" rx="15" ry="8" fill="${c?'#7A4428':'#E08C84'}"/>${c?GRELHA:''}`,
+  batata:c=>c?'<g stroke="#F2C230" stroke-width="4.200" stroke-linecap="round"><path d="M12 28l1-17M18 29V7M24 29l1-20M29 28l-1-15"/></g><path d="M8 21h24l-3 15H11z" fill="#E0452B"/><path d="M13 26h14" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>'
+    :'<ellipse cx="20" cy="21" rx="15" ry="11" fill="#C99A5B" transform="rotate(-12 20 21)"/><path d="M10 17c3-4 8-6 13-5" stroke="#E0BB86" stroke-width="2.200" fill="none" stroke-linecap="round"/><circle cx="15" cy="23" r="1.300" fill="#8F6A36"/><circle cx="24" cy="24" r="1.300" fill="#8F6A36"/><circle cx="28" cy="17" r="1.100" fill="#8F6A36"/>',
+  salsicha:c=>`<g transform="rotate(-20 20 20)"><rect x="3" y="14.500" width="34" height="11" rx="5.500" fill="${c?'#B4472F':'#E58F7C'}"/><path d="M9 18h20" stroke="#fff" stroke-width="1.600" opacity=".4" stroke-linecap="round"/>${c?'<path d="M12 15.500l3 9M19 15.500l3 9M26 15.500l3 9" stroke="#7E2C1A" stroke-width="1.500" stroke-linecap="round"/>':''}</g>`,
+  alface:()=>'<path d="M6 24c-2-8 4-15 11-13 3-5 12-4 13 2 6 1 7 9 2 12 0 6-8 8-12 5-5 3-13 0-14-6z" fill="#6DBE45"/><path d="M12 26c4-6 9-9 16-10M19 20l1 8" stroke="#3F8F2A" stroke-width="1.600" fill="none" stroke-linecap="round"/>',
+  tomate:()=>'<circle cx="20" cy="22" r="13" fill="#E0452B"/><ellipse cx="14.500" cy="19" rx="2.500" ry="4" fill="#F27A63" opacity=".85"/><path d="M20 13l-5-3 2 4-4 2 5 1 2 2 2-2 5-1-4-2 2-4z" fill="#3F8F2A"/>'
+};
+Object.assign(ICO,{
+  goma:()=>'<path d="M5 19h30a15 14 0 0 1-30 0z" fill="#D8CFB4"/><ellipse cx="20" cy="19" rx="15" ry="5.500" fill="#FDFBF4" stroke="#B9AE8C" stroke-width="1.300"/><path d="M12 18l2 1M18 17h2M24 19l2-1M16 21h2M22 21l2 1" stroke="#C9BE9C" stroke-width="1.500" stroke-linecap="round"/>',
+  acai:()=>'<path d="M5 18h30a15 15 0 0 1-30 0z" fill="#fff" stroke="#9AAAAE" stroke-width="1.400"/><ellipse cx="20" cy="18" rx="15" ry="5.500" fill="#4A1D5C"/><ellipse cx="15" cy="17" rx="5" ry="1.800" fill="#7B3F91"/>',
+  coentro:()=>'<path d="M20 36V20M20 27l-7-7M20 25l7-7" stroke="#3F8F2A" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="11" cy="17" r="5.500" fill="#6DBE45"/><circle cx="29" cy="15" r="5.500" fill="#6DBE45"/><circle cx="20" cy="12" r="7" fill="#6DBE45"/><circle cx="20" cy="12" r="2.800" fill="#8BD662"/>',
+  peixe:c=>`<path d="M29 20l9-8v16z" fill="${c?'#B9781F':'#7FA3B5'}"/><ellipse cx="17.500" cy="20" rx="15" ry="9" fill="${c?'#D9963F':'#A9C4D1'}"/><path d="M10 15c4-2 10-2 14 1" stroke="${c?'#F0C27A':'#DCEAF0'}" stroke-width="2.200" fill="none" stroke-linecap="round"/><circle cx="8.500" cy="18.500" r="1.600" fill="#16302B"/>${c?'<path d="M15 21l3 4M21 20l3 4" stroke="#8F5A14" stroke-width="1.600" stroke-linecap="round"/>':'<path d="M15 19c2 2 2 5 0 7" stroke="#7FA3B5" stroke-width="1.500" fill="none" stroke-linecap="round"/>'}`,
+  coco:()=>'<path d="M5 17a15 15 0 0 0 30 0z" fill="#7A4E2A"/><ellipse cx="20" cy="17" rx="15" ry="6" fill="#FDFBF4" stroke="#7A4E2A" stroke-width="2.200"/><ellipse cx="20" cy="17.500" rx="9" ry="3" fill="#EDE6D2"/>',
+  dende:()=>'<path d="M17 5h6v6l4 5v18a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V16l4-5z" fill="#F08A1D" stroke="#B9600A" stroke-width="1.300"/><rect x="16.500" y="2.500" width="7" height="4" rx="1" fill="#16302B"/><rect x="13.600" y="20" width="12.800" height="8" fill="#FFF3D6"/><circle cx="20" cy="24" r="2.300" fill="#F08A1D"/>'
+});
+const ico=(id,cozido)=>ICO[id](cozido);
+/* Pratos que vão inteiros ao fogo, em 40x40: cru (disco aberto, recheio à mostra) e pronto (dobrado e tostado). */
+function tapioca(tipo,c){
+  const queijo=tipo==='queijo';
+  if(!c)return '<ellipse cx="20" cy="21" rx="16" ry="12" fill="#FDFBF4" stroke="#B9AE8C" stroke-width="1.400"/>'+
+    (queijo?'<rect x="11" y="17" width="18" height="8" rx="2" fill="#F6B626"/>':'<g fill="#FFE08A" stroke="#D9A413" stroke-width="1.200"><circle cx="13.500" cy="21" r="3.600"/><circle cx="20" cy="19" r="3.600"/><circle cx="26.500" cy="22" r="3.600"/></g>');
+  return '<path d="M4 25a16 15 0 0 1 32 0z" fill="#FDFBF4" stroke="#B9AE8C" stroke-width="1.400"/>'+
+    (queijo?'<path d="M7 25.500h26" stroke="#F6B626" stroke-width="4.500" stroke-linecap="round"/><path d="M13 27v3M22 27v4" stroke="#F6B626" stroke-width="3" stroke-linecap="round"/>'
+      :'<g fill="#FFE08A" stroke="#D9A413" stroke-width="1.200"><circle cx="12" cy="26" r="3.200"/><circle cx="20" cy="27" r="3.200"/><circle cx="28" cy="26" r="3.200"/></g>')+
+    `<path d="M12 18l3 2M21 14l3 2M27 20l2 1" stroke="${queijo?'#D9B46A':'#8A5A2B'}" stroke-width="1.800" stroke-linecap="round"/>`;
+}
+const ICOP={tapqueijo:c=>tapioca('queijo',c),tapbanana:c=>tapioca('banana',c)};
+const FRIGIDEIRA='<path d="M24 15l12-9" stroke="#2E383A" stroke-width="4.500" stroke-linecap="round"/><circle cx="16" cy="23" r="12" fill="#2E383A"/><circle cx="16" cy="23" r="8" fill="#55646A"/>';
+/* No prato, molho e creme aparecem servidos, não na embalagem. */
+const NOPRATO={
+  molho:'<path d="M6 22c-2-7 5-12 12-10 6-4 16 0 15 8 3 7-6 12-13 10-7 3-13-2-14-8z" fill="#C92F25"/><path d="M11 20c1-4 5-6 9-5" stroke="#E8695C" stroke-width="2.400" fill="none" stroke-linecap="round"/>',
+  creme:'<path d="M6 22c-2-7 5-12 12-10 6-4 16 0 15 8 3 7-6 12-13 10-7 3-13-2-14-8z" fill="#FBF3DC" stroke="#D9CFAE" stroke-width="1.300"/><path d="M12 21c2-4 6-5 10-4M17 25c3 1 6 0 8-2" stroke="#E6DBB8" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  goma:'<ellipse cx="20" cy="21" rx="16" ry="12" fill="#FDFBF4" stroke="#B9AE8C" stroke-width="1.400"/><path d="M12 19l2 1M19 16h2M25 20l2-1M16 25h2M23 25l2 1" stroke="#C9BE9C" stroke-width="1.500" stroke-linecap="round"/>',
+  coco:'<path d="M6 22c-2-7 5-12 12-10 6-4 16 0 15 8 3 7-6 12-13 10-7 3-13-2-14-8z" fill="#FDFBF4" stroke="#D9CFAE" stroke-width="1.300"/><path d="M12 21c2-4 6-5 10-4" stroke="#fff" stroke-width="2.400" fill="none" stroke-linecap="round"/>',
+  dende:'<path d="M7 23c-2-6 4-10 10-8 5-4 15-1 15 6 3 6-5 10-12 8-6 3-12-1-13-6z" fill="#F08A1D"/><path d="M12 21c2-3 5-4 9-3" stroke="#FFC46B" stroke-width="2.400" fill="none" stroke-linecap="round"/>'
+};
+const passoHtml=(id,cls)=>`<span class="passo${Sim.ING[id].fogo?' fogo':''}${typeof cls==='string'?' '+cls:''}" title="${Sim.ING[id].n}">${sv(ico(id,true))}</span>`;
+/* Os passos de um pedido com mudança: o que saiu aparece riscado no lugar onde estaria; o que entrou a mais vem contornado. */
+const VAI=`<span class="passo vai fogo" title="Vai inteira para o fogo">${sv(FRIGIDEIRA)}</span>`;
+function passosDe(p,vr,forno){
+  if(!vr)return p.map(id=>passoHtml(id)).join('')+(forno?VAI:'');
+  const h=p.map((id,i)=>passoHtml(id,vr.t!=='sem'&&i===vr.k?'extra':''));
+  if(vr.t==='sem')h.splice(vr.k,0,passoHtml(vr.i,'sem'));
+  return h.join('');
+}
+
+/* Camadas da pilha (sanduíches), vistas de lado. Devolvem [desenho, altura]. y é a base da camada. */
+const CAM={
+  pao:(y,base)=>base?[`<path d="M50 ${y-16}h100v5a11 11 0 0 1-11 11H61a11 11 0 0 1-11-11z" fill="#D9963F"/><rect x="50" y="${y-16}" width="100" height="4" fill="#F3D3A0"/>`,15]
+    :[`<path d="M50 ${y}a50 30 0 0 1 100 0z" fill="#D9963F"/><path d="M64 ${y-12}a36 17 0 0 1 36-12" stroke="#EDB96F" stroke-width="4" fill="none" stroke-linecap="round"/>`,30],
+  manteiga:y=>[`<rect x="60" y="${y-7}" width="80" height="7" rx="3.5" fill="#FFE27A"/><rect x="88" y="${y-14}" width="24" height="9" rx="2" fill="#FFF3B8"/>`,13],
+  presunto:y=>[`<path d="M46 ${y-6}q13.500-5 27 0t27 0 27 0 27 0v4q-13.500 5-27 0t-27 0-27 0-27 0z" fill="#F29AA8"/>`,5],
+  queijo:y=>[`<path d="M47 ${y-5}h106v5h-13l-8 10-8-10H47z" fill="#F6B626"/>`,4],
+  ovo:y=>[`<rect x="52" y="${y-7}" width="96" height="7" rx="3.5" fill="#fff" stroke="#C4D0CE"/><path d="M90 ${y-7}a14 9 0 0 1 28 0z" fill="#F6B626"/>`,8],
+  hamburguer:y=>[`<rect x="49" y="${y-15}" width="102" height="15" rx="7" fill="#6B3A22"/><path d="M58 ${y-9}h84" stroke="#8C5233" stroke-width="2" stroke-dasharray="6 7" stroke-linecap="round"/>`,14],
+  alface:y=>[`<path d="M44 ${y}v-3q7-9 14-3t14 0 14 0 14 0 14 0 14 0 14 0 14 3v3z" fill="#6DBE45"/>`,5],
+  tomate:y=>[`<rect x="54" y="${y-7}" width="92" height="7" rx="3.5" fill="#E0452B"/><path d="M62 ${y-3.5}h76" stroke="#F27A63" stroke-width="2" stroke-linecap="round"/>`,6],
+  salsicha:y=>[`<rect x="42" y="${y-14}" width="116" height="14" rx="7" fill="#B4472F"/><path d="M54 ${y-10}h80" stroke="#D2735C" stroke-width="2.5" stroke-linecap="round"/>`,11],
+  molho:y=>[`<path d="M52 ${y-3}q6-7 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0" stroke="#C92F25" stroke-width="5" fill="none" stroke-linecap="round"/>`,4],
+  palha:y=>[`<g stroke="#F2C230" stroke-width="3" stroke-linecap="round"><path d="M56 ${y-2}l12-5M70 ${y-6}l13 3M84 ${y-2}l12-6M98 ${y-7}l12 4M112 ${y-2}l12-6M126 ${y-6}l14 3M64 ${y-9}l10-2M104 ${y-10}l11-1M130 ${y-10}l8-3"/></g>`,8]
+};
+const FAIXA={cafe:'#5A3620',leite:'#FBF8EE',banana:'#FFE08A',aveia:'#D8C39A',acai:'#4A1D5C'};
+const LUGAR={1:[[100,80]],2:[[72,82],[128,82]],3:[[68,92],[132,92],[100,60]],4:[[70,62],[130,62],[70,104],[130,104]],
+  5:[[58,72],[100,58],[142,72],[76,106],[124,106]],6:[[58,66],[100,58],[142,66],[58,104],[100,110],[142,104]]};
+const TABUA='<ellipse cx="100" cy="136" rx="78" ry="9" fill="#0C1F1B" opacity=".5"/>';
+/* O prato em montagem, num quadro de 200x150. */
+function desenhoPrato(itens,f){
+  if(!itens.length||!f)return TABUA+'<ellipse cx="100" cy="126" rx="62" ry="10" fill="none" stroke="#3E6A60" stroke-width="2" stroke-dasharray="5 6"/>';
+  if(f==='copo'){
+    const meia=y=>34-(y-18)*8/116;let s=TABUA,y=132;
+    itens.forEach(id=>{const y0=y-34;s+=`<path d="M${100-meia(y0)} ${y0}H${100+meia(y0)}L${100+meia(y)} ${y}H${100-meia(y)}z" fill="${FAIXA[id]||'#ccc'}"/>`;
+      if(id==='aveia')s+=`<g fill="#B79A62"><circle cx="86" cy="${y0+9}" r="2"/><circle cx="104" cy="${y0+15}" r="2"/><circle cx="116" cy="${y0+8}" r="2"/><circle cx="94" cy="${y0+22}" r="2"/></g>`;y=y0});
+    return s+'<path d="M64 14h72l-9 121a4 4 0 0 1-4 3H77a4 4 0 0 1-4-3z" fill="#fff" fill-opacity=".16" stroke="#DCE8E6" stroke-width="3" stroke-linejoin="round"/><path d="M76 24l5 80" stroke="#fff" stroke-width="4" opacity=".4" stroke-linecap="round"/>';
+  }
+  if(f==='pilha'){
+    let s=TABUA+'<ellipse cx="100" cy="130" rx="76" ry="11" fill="#fff"/><ellipse cx="100" cy="128" rx="60" ry="7" fill="#E4ECEA"/>',y=128;
+    itens.forEach((id,i)=>{const c=(CAM[id]||CAM.queijo)(y,i===0);s+=c[0];y-=c[1]-1});
+    return s;
+  }
+  let s='<ellipse cx="100" cy="88" rx="92" ry="58" fill="#0C1F1B" opacity=".45"/><ellipse cx="100" cy="82" rx="92" ry="58" fill="#fff"/><ellipse cx="100" cy="82" rx="72" ry="43" fill="none" stroke="#DDE6E4" stroke-width="2.5"/>';
+  const L=LUGAR[Math.min(6,itens.length)];
+  itens.forEach((id,i)=>{const p=L[i]||L[L.length-1];s+=`<g transform="translate(${p[0]-27} ${p[1]-27}) scale(1.35)">${NOPRATO[id]||ico(id,true)}</g>`});
+  return s;
+}
+
+function pratoInteiro(r){
+  return '<ellipse cx="100" cy="88" rx="92" ry="58" fill="#0C1F1B" opacity=".45"/><ellipse cx="100" cy="82" rx="92" ry="58" fill="#fff"/><ellipse cx="100" cy="82" rx="72" ry="43" fill="none" stroke="#DDE6E4" stroke-width="2.500"/>'+
+    `<g transform="translate(44 22) scale(2.8)">${ICOP[r](true)}</g>`;
+}
+function rosto(sem,humor){
+  const pele=['#F6D2B0','#EDBE93','#D29A6A','#A66E45','#74482B'][sem%5],cab=['#2A1B12','#4A2E1A','#8A5A2B','#D3A84F','#BFC3C4','#A8402A'][(sem>>3)%6],est=(sem>>6)%4;
+  let s='';
+  if(est===1)s+=`<path d="M5 17a11 12 0 0 1 22 0v11h-4.500V17h-13v11H5z" fill="${cab}"/>`;
+  if(est===2)s+=`<circle cx="16" cy="5.500" r="4.200" fill="${cab}"/>`;
+  s+=`<circle cx="16" cy="18" r="10.500" fill="${pele}"/>`;
+  s+=est===3?`<path d="M6.500 14.500a10 9 0 0 1 19 0c-3-2.500-6-3.500-9.500-3.500s-6.500 1-9.500 3.500z" fill="${cab}"/>`
+    :`<path d="M5.500 17a10.500 11 0 0 1 21 0c-3-4-7-5.500-10.500-5.500S8.500 13 5.500 17z" fill="${cab}"/>`;
+  s+='<circle cx="12.200" cy="18.800" r="1.400" fill="#16302B"/><circle cx="19.800" cy="18.800" r="1.400" fill="#16302B"/>';
+  if(humor===2)s+='<path d="M9.800 15.400l4 1.500M22.200 15.400l-4 1.500" stroke="#16302B" stroke-width="1.300" stroke-linecap="round"/>';
+  s+=`<path d="${['M12 22.300q4 3.600 8 0','M12.500 23.400h7','M12 24.600q4-3.200 8 0'][humor]}" stroke="#16302B" stroke-width="1.500" fill="none" stroke-linecap="round"/>`;
+  s+='<circle cx="9.400" cy="21.800" r="1.700" fill="#E0452B" opacity=".25"/><circle cx="22.600" cy="21.800" r="1.700" fill="#E0452B" opacity=".25"/>';
+  return s;
+}
+const estrela=cheia=>sv(`<path d="M10 1.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L10 14.900l-5.300 2.800 1.100-5.900L1.500 7.700l5.900-.8z" fill="${cheia?'#F6B626':'none'}" stroke="${cheia?'#D9960F':'#A9B2A6'}" stroke-width="1.400" stroke-linejoin="round"/>`,'0 0 20 20');
+const estrelas=n=>[0,1,2].map(i=>estrela(i<n)).join('');
+const MOEDA=sv('<circle cx="10" cy="10" r="8.500" fill="#F6B626" stroke="#D9960F" stroke-width="1.600"/><circle cx="10" cy="10" r="5" fill="none" stroke="#D9960F" stroke-width="1.400"/>','0 0 20 20');
+const CHAPEU=sv('<path d="M5 12a4 4 0 0 1 1.500-7.700 4.500 4.500 0 0 1 7 0A4 4 0 0 1 15 12v4H5z" fill="#fff" stroke="#16302B" stroke-width="1.400" stroke-linejoin="round"/><path d="M5 14h10" stroke="#16302B" stroke-width="1.400"/>','0 0 20 20','chapeu');
+const TROFEU=cor=>sv(`<path d="M9 5h12v6a6 6 0 0 1-12 0z" fill="${cor}"/><path d="M9 7H5a4 4 0 0 0 4 5M21 7h4a4 4 0 0 1-4 5" fill="none" stroke="${cor}" stroke-width="2"/><rect x="13.500" y="16" width="3" height="5" fill="${cor}"/><rect x="9.500" y="21" width="11" height="3.500" rx="1" fill="${cor}"/>`,'0 0 30 30','trf');
+const CHAVE_ICO=sv('<circle cx="10" cy="10" r="6" fill="none" stroke="#16302B" stroke-width="3.200"/><path d="M15 14.500l11 11M21.500 21l3-3M24.500 24l2.500-2.500" stroke="#16302B" stroke-width="3.200" fill="none" stroke-linecap="round"/>','0 0 30 30');
+const SOM_ICO=n=>sv('<path d="M3 7.500h3l4-3.500v12l-4-3.500H3z" fill="#fff"/>'+(n===2?'<path d="M12.500 7a4 4 0 0 1 0 6M14.500 4.500a7 7 0 0 1 0 11" stroke="#fff" stroke-width="1.600" fill="none" stroke-linecap="round"/>':n===1?'<path d="M12.500 7a4 4 0 0 1 0 6" stroke="#fff" stroke-width="1.600" fill="none" stroke-linecap="round"/>':'<path d="M13 7.500l5 5M18 7.500l-5 5" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/>'),'0 0 20 20');
+
+/* ---------- textos ---------- */
+const FALAS={
+  p1:'Pão e manteiga. Café e leite. Não tem como errar. (Tem.)',
+  p2:'Agora vêm dois de cada vez. Atenda primeiro quem está de cara feia.',
+  p3:'Ovo é na chapa. Tira antes de virar carvão, pelo amor de Deus.',
+  p4:'Vitamina é banana, leite e aveia. Nessa ordem, senão vira sopa.',
+  p5:'Sete e meia. O bairro inteiro acordou com fome ao mesmo tempo.',
+  r1:'PF é arroz, feijão, bife e salada. Quem inventar moda lava a louça.',
+  r2:'Bife a cavalo: o ovo vai montado no bife. O cavalo é o bife. Não pergunte.',
+  r3:'Três mesas de uma vez. Respira e vai.',
+  r4:'Strogonoff leva molho, creme de leite, arroz e batata palha por cima. Sempre por cima.',
+  r5:'Domingo. A família toda veio, e metade está atrasada para o jogo.',
+  l1:'X-burguer e fritas. O X é de queijo. É uma longa história.',
+  l2:'Cachorro-quente leva molho e batata palha. Purê é outra briga e não entra aqui.',
+  l3:'X-salada: alface e tomate. O freguês jura que é dieta. E agora deu para inventar moda: sem isso, dobro daquilo.',
+  l4:'X-egg. Hambúrguer e ovo na chapa ao mesmo tempo. Se organiza.',
+  l5:'Sábado à noite. Todo mundo saiu da festa e veio para cá.',
+  q1:'Tapioca é goma e recheio, e vai inteira para a frigideira. Receita da minha prima de Natal. A cidade, não a festa.',
+  q2:'Tem de queijo e tem de banana. Quem pedir as duas é da família.',
+  q3:'Baião de dois: arroz e feijão na mesma panela, feito casal antigo. Queijo e coentro por cima.',
+  q4:'Meu primo de Belém come açaí com peixe frito. Aqui também tem. Não faz essa cara.',
+  q5:'Moqueca. A baiana leva dendê; a capixaba diz que isso nem é moqueca. Aqui a gente serve e não discute.'
+};
+const NOVID={
+  chapa:'<b>A chapa</b>Ingrediente com a gota vermelha vai para a chapa quando você toca nele. Quando ficar pronto, toque nele na chapa para pôr no prato. Se esquecer, queima.',
+  tres:'<b>Três comandas</b>Dá para adiantar a chapa da próxima comanda enquanto monta a da vez.',
+  pressa:'<b>Freguês com pressa</b>Espera pouco, mas a gorjeta dele vale o dobro.',
+  forno:'<b>Vai inteira para o fogo</b>Monte a tapioca no prato. No último ingrediente ela pula sozinha para a frigideira e a bancada fica livre para o próximo pedido. Quando ficar pronta, toque nela para servir. Se esquecer, queima.',
+  var:'<b>Pedido com mudança</b>Às vezes o freguês muda o prato: “sem tomate”, “duplo”. Na comanda, o que sai vem riscado e o que entra a mais vem contornado. Vale um pouco mais.'
+};
+const FALAS_DIA={
+  pressa:'Hoje ninguém tem tempo. Nem eu. Anda.',
+  boca:'Uma boca da chapa pifou. O técnico vem “amanhã”, desde março.',
+  fogo:'Alguém mexeu no gás. Fica pronto num susto e queima no outro.',
+  excursao:'Parou um ônibus de excursão na porta. Quarenta e dois lugares.',
+  contra:'Hoje é do contra: primeiro o fim, depois o começo. Não fui eu que inventei.',
+  cabeca:'Acabou a tinta da impressora. A comanda vem só com o nome. Você sabe de cor, não sabe?',
+  chato:'Hoje todo mundo acordou exigente. Lê a comanda duas vezes antes de pôr a mão.'
+};
+const COACH={p1:'Toque nas cubas na ordem da comanda.',p3:'O ovo vai para a chapa. Quando ficar pronto, toque nele.',q1:'A tapioca vai inteira para o fogo. Pronta, toque nela para servir.'};
+/* O que o dono da cozinha diz no resultado. est: por número de estrelas. zero: nenhum prato. fogo: três queimados.
+   limpo: nenhum erro e ninguém foi embora. rod e dia: [recorde ou melhor do dia, vez comum]. */
+const REACAO={
+  padaria:{est:[
+    ['Eu vi. O pão também viu.','Amanhã a gente finge que hoje não aconteceu.','O freguês foi tomar café no posto de gasolina. No posto.'],
+    ['Deu para pagar a farinha. Só a farinha.','Ninguém reclamou. Também ninguém voltou para agradecer.','Serve. Não comemora.'],
+    ['Tá bom. Não vai se acostumando com elogio.','Turno honesto. Meu pai diria “hm”, que era o máximo dele.','Sobrou gorjeta na caixinha. Não mexi. Quase.'],
+    ['Três estrelas. Vou ter que te elogiar, e isso me cansa.','Impecável. Estou procurando defeito desde cedo.','A fila elogiou. Eu não ouvi, estava ocupado ficando orgulhoso.']],
+    zero:'Nenhum prato. Nem um. O forno está mais ocupado que você.',fogo:'Cheiro de queimado não é tempero. Anota aí.',
+    limpo:'Nenhum toque errado. Conferi duas vezes, por desconfiança.',
+    rod:['Recorde. Vou anotar na parede, a lápis.','Rodízio é assim: a fome não tira folga.'],
+    dia:['Seu melhor de hoje. O de amanhã eu cobro amanhã.','O prato do dia saiu. Amanhã tem outro, queira você ou não.']},
+  restaurante:{est:[
+    ['Criatura. Senta, come alguma coisa e depois a gente conversa.','A mesa quatro foi embora chorando. De fome.','Hoje não foi. Amanhã o feijão é o mesmo e você tenta de novo.'],
+    ['Saiu. Meio torto, mas saiu, igual ao meu primeiro bolo.','Dá para o gasto. O gasto agradece.','Tá aprendendo. Devagar também é jeito.'],
+    ['Agora sim. Guardei um prato para você, não discute.','A freguesia repetiu. Quando repete é porque prestou.','Bonito de ver. Lava a mão e vem comer.'],
+    ['Três estrelas na minha cozinha. Vou contar para a vizinhança inteira, casa por casa.','Nem eu fazia tão ligeiro. Mentira, fazia. Mas ficou bom.','Perfeito. Pode raspar a panela, hoje você merece.']],
+    zero:'Nenhum prato saiu. Você está bem? Quer um chá?',fogo:'Três coisas queimadas. A panela me contou tudo.',
+    limpo:'Não errou uma. Isso é mão de quem come direito.',
+    rod:['Recorde no rodízio! Vou pregar na geladeira.','No rodízio ninguém sai com fome. Só cansado.'],
+    dia:['Seu melhor de hoje. Amanhã eu capricho na regra.','Prato do dia servido. Agora vai beber água.']},
+  lanchonete:{est:[
+    ['Relaxa. Sábado passado eu queimei até o guardanapo.','A galera foi para o podrão da esquina. Acontece.','Foi mal, mas foi. Bora outra.'],
+    ['Passou raspando, que nem eu em química.','Deu bom o suficiente. É o meu tipo favorito de bom.','Serviu. Ninguém postou reclamando, já é vitória.'],
+    ['Mandou bem. Quase larguei o celular para olhar.','Chapa limpa, galera feliz. Tô até desconfiando.','Tá voando. Depois me ensina. Hoje não.'],
+    ['Três estrelas?! Vou fingir que fui eu que treinei você.','Absurdo. Eu te daria um aumento, se pagasse alguma coisa.','Perfeito. A chapa pediu para tirar foto com você.']],
+    zero:'Zero lanches. É um conceito. Não entendi, mas respeito.',fogo:'Três queimados. O alarme de incêndio já me chama pelo nome.',
+    limpo:'Nem um erro. Você é gente ou é uma chapa com braços?',
+    rod:['Recorde! Escrevi no quadro com canetão. Não sai mais.','Rodízio não acaba. Quem acaba é a gente.'],
+    dia:['Seu melhor de hoje. Amanhã muda tudo, então aproveita.','Prato do dia entregue. Amanhã tem regra nova e eu ainda não li.']},
+  quintal:{est:[
+    ['Ih, meu bem, hoje o santo não ajudou. Volta que a goma espera.','Quintal vazio. Até a galinha foi comer na vizinha.','Não rendeu. Meu primo de Cuiabá erra mais que isso e se diz chef.'],
+    ['Deu certo, do jeitinho que deu.','Serviu a família. A família come qualquer coisa, mas serviu.','Tá pegando o jeito. Minha prima de Natal levou dois verões.'],
+    ['Ô, coisa boa! Já pode cozinhar no aniversário do meu primo de Manaus.','O quintal inteiro repetiu. Até quem estava de dieta.','Ficou uma beleza. Vou dizer que a receita é minha.'],
+    ['Três estrelas! Liguei para a família toda. São quarenta e um primos, vai demorar.','Perfeito. Meu primo de Belém chorou, e ele só chora por açaí.','Uma maravilha. Hoje você é da família, com direito a apelido.']],
+    zero:'Nenhum prato? Meu bem, a frigideira está até com frio.',fogo:'Queimou três. No São João a gente chamaria isso de fogueira.',
+    limpo:'Sem um erro! Tem certeza de que não é meu parente?',
+    rod:['Recorde! Vou bordar num pano de prato.','Rodízio no quintal é festa: só acaba quando acaba a goma.'],
+    dia:['Seu melhor de hoje. Vou contar para os primos.','Prato do dia servido. Amanhã tem mais.']}
+};
+function reacao(res){
+  const C=Sim.COZ[T.L.c],R=REACAO[C.id],n=res.serv+res.moedas;
+  let f;
+  if(!res.serv)f=R.zero;
+  else if(T.queim>=3)f=R.fogo;
+  else if(T.rod)f=R.rod[res.recorde?0:1];
+  else if(res.dia)f=R.dia[res.moedas>=res.dia.melhor?0:1];
+  else if(!res.erros&&!res.foram&&res.est>=2&&n%2===0)f=R.limpo;
+  else f=R.est[res.est][n%R.est[res.est].length];
+  return `<p class="fala centro"><b>${C.dono}</b>${f}</p>`;
+}
+
+/* ---------- som ---------- */
+/* Tudo sintetizado com Web Audio. No iPhone o áudio só destrava dentro de um toque, então todo toque tenta acordar o som.
+   Níveis: 2 = música e efeitos, 1 = só efeitos, 0 = mudo. Falha de áudio nunca derruba o jogo. */
+const Som=(()=>{
+  const CH='prato-cheio-som';
+  let ctx=null,mestre=null,mus=null,ruido=null,niv=2,animada=false,ps=0,prox=0,volAt=-1;
+  try{const v=localStorage.getItem(CH);if(v==='0'||v==='1'||v==='2')niv=+v}catch(e){}
+  function init(){
+    if(ctx)return;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    ctx=new AC();mestre=ctx.createGain();mestre.gain.value=.8;mestre.connect(ctx.destination);
+    ruido=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=ruido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    mus=ctx.createGain();mus.gain.value=0;mus.connect(mestre);setInterval(bomba,200);
+  }
+  function acordar(){
+    if(!niv)return;
+    try{
+      try{const a=navigator.audioSession;if(a&&a.type!=='playback')a.type='playback'}catch(e){}
+      init();
+      if(ctx&&ctx.state!=='running'){ctx.resume().catch(()=>{});const b=ctx.createBufferSource();b.buffer=ctx.createBuffer(1,1,22050);b.connect(ctx.destination);b.start(0)}
+    }catch(e){ctx=null;console.warn('som indisponível',e)}
+  }
+  function tom(f,dur,tipo,vol,atraso,desl){
+    const t=ctx.currentTime+(atraso||0),o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=tipo;o.frequency.setValueAtTime(f,t);if(desl)o.frequency.exponentialRampToValueAtTime(desl,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(mestre);o.start(t);o.stop(t+dur+.03);
+  }
+  function chiado(f,dur,vol,q,atraso,saida,quando){
+    const t=quando!==undefined?quando:ctx.currentTime+(atraso||0),src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=ruido;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q||1;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(bp);bp.connect(g);g.connect(saida||mestre);src.start(t,Math.random()*.8,dur+.03);
+  }
+  /* Música: tema original em ré mixolídio, no jeito de um baião. 16 compassos de oito tempos curtos.
+     '-' segura a nota anterior e '.' é pausa. */
+  const TEMA=['F#5 A5 D6 A5 F#5 A5 - .','F#5 A5 D6 C6 A5 - - .','E5 G5 C6 G5 E5 G5 - .','F#5 E5 D5 - A4 - D5 -',
+    'B4 D5 G5 D5 B5 - G5 -','A5 F#5 D5 F#5 A5 - - .','G5 E5 C5 E5 G5 E5 C5 E5','D5 - F#5 A5 D5 - - .',
+    'D6 - A5 F#5 D6 - A5 -','C6 - A5 F#5 C6 - A5 -','C6 - G5 E5 C6 - G5 -','A5 F#5 D5 F#5 A5 - - .',
+    'G5 B5 D6 B5 G5 B5 D6 -','E5 A5 C#6 A5 E5 A5 - .','D6 A5 F#5 A5 D5 F#5 A5 D6','D6 - - . D5 - . .'];
+  /* [baixo, quinta, acorde] */
+  const AC={D:[50,57,[62,66,69]],C:[48,55,[60,64,67]],G:[55,50,[59,62,67]],A:[57,52,[61,64,69]]};
+  const HARM=['D','D','C','D','G','D','C','D','D','D','C','D','G','A','D','D'];
+  const MEL=[];
+  TEMA.forEach((comp,b)=>{let cur=null;comp.split(' ').forEach((tk,i)=>{
+    if(tk==='-'){if(cur)cur.len++;return}
+    if(tk==='.'){cur=null;return}
+    const m=/^([A-G])(#?)(\d)$/.exec(tk);
+    cur={m:{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0)+12*(+m[3]+1),len:1};MEL[b*8+i]=cur})});
+  function nota(m,t,dur,vol){
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);
+    g.gain.exponentialRampToValueAtTime(vol*.4,t+.01+dur*.4);g.gain.exponentialRampToValueAtTime(.0001,t+.01+dur);
+    o.connect(g);g.connect(mus);o.start(t);o.stop(t+dur+.05);
+  }
+  function tempo(i,t,sd){
+    const st=i&7,ac=AC[HARM[i>>3]],ev=MEL[i];
+    if(ev)nota(ev.m,t,ev.len*sd*.9,.075);
+    if(st===0)nota(ac[0],t,sd*2.6,.1);
+    if(st===3)nota(ac[0],t,sd*.9,.07);
+    if(st===4)nota(ac[1],t,sd*2.2,.085);
+    if(st===2||st===6)for(const m of ac[2])nota(m,t,sd*1.2,.022);
+    if(animada)chiado(8000,st===2||st===6?.11:.035,st===2||st===6?.03:.013,1.2,0,mus,t);
+  }
+  /* Agenda os próximos tempos com folga no relógio do áudio, para o ritmo não engasgar quando a tela atualiza devagar. */
+  function bomba(){
+    if(!ctx||!mus||ctx.state!=='running')return;
+    try{
+      const t=ctx.currentTime,v=niv===2?.5:0;
+      if(v!==volAt){volAt=v;mus.gain.setTargetAtTime(v,t,.3)}
+      if(!v)return;
+      const sd=animada?.15:.185;
+      if(prox<t)prox=t+.08;
+      while(prox<t+1.2){tempo(ps,prox,sd);prox+=sd;ps=(ps+1)%128}
+    }catch(e){console.warn('música',e)}
+  }
+  const FX={
+    toque(n){tom(392*Math.pow(1.1225,Math.min(n||0,8)),.1,'triangle',.13)},
+    serviu(){tom(1319,.12,'triangle',.13);tom(1760,.32,'triangle',.13,.08);chiado(5200,.05,.06,1)},
+    erro(){tom(150,.16,'square',.07);tom(110,.2,'square',.07,.07)},
+    chega(){tom(880,.07,'sine',.08);tom(1175,.11,'sine',.07,.06)},
+    foi(){tom(330,.18,'triangle',.11);tom(247,.3,'triangle',.11,.14)},
+    fogo(){chiado(4500,.4,.09,.8)},
+    pronto(){tom(1568,.08,'sine',.11);tom(2093,.15,'sine',.11,.09)},
+    queimou(){chiado(900,.5,.12,.7);tom(196,.35,'sawtooth',.05,0,98)},
+    limpou(){chiado(2500,.12,.07,1)},
+    cheio(){tom(220,.08,'square',.05)},
+    cru(){tom(300,.05,'triangle',.06)},
+    lixo(){chiado(700,.18,.1,1);tom(160,.12,'triangle',.08,.04)},
+    tique(){tom(1000,.04,'square',.035)},
+    apito(){tom(2100,.45,'square',.045);tom(2145,.45,'square',.04)},
+    estrela(n){tom([784,988,1319][n]||784,.32,'triangle',.14)},
+    clique(){tom(660,.05,'triangle',.07)},
+    compra(){tom(988,.1,'triangle',.11);tom(1319,.1,'triangle',.11,.08);tom(1568,.26,'triangle',.11,.16)},
+    trofeu(){[784,988,1175,1568].forEach((f,i)=>tom(f,.22,'triangle',.12,i*.09))}
+  };
+  return{
+    acordar,
+    tocar(id,arg){if(!niv||!ctx||ctx.state!=='running')return;try{FX[id](arg)}catch(e){console.warn('som',id,e)}},
+    musica(a){animada=!!a;bomba()},
+    alternar(){niv=(niv+2)%3;try{localStorage.setItem(CH,String(niv))}catch(e){}
+      if(niv){acordar();if(ctx)ctx.resume().catch(()=>{})}else if(ctx)ctx.suspend().catch(()=>{});return niv},
+    esconder(h){if(!ctx||!niv)return;(h?ctx.suspend():ctx.resume()).catch(()=>{})},
+    get nivel(){return niv},
+    get estado(){return ctx?ctx.state+' tempo '+ps:'sem áudio'}
+  };
+})();
+for(const ev of ['pointerdown','pointerup','touchend','keydown'])document.addEventListener(ev,()=>Som.acordar(),{passive:true,capture:true});
+
+/* ---------- estado e jogo salvo ---------- */
+const CHAVE='prato-cheio-jogo';
+let G=null,T=null,pausado=false,encerrado=false,quadroId=0,ultimo=0,ultSeg=-1,salvoOk=true,cabeca=false,telaAtual='titulo';
+const coms=new Map();let bocaEls=[];
+function salvar(){const s=JSON.stringify(G);try{localStorage.setItem(CHAVE,s);salvoOk=localStorage.getItem(CHAVE)===s}catch(e){salvoOk=false}}
+function carregar(){try{const s=localStorage.getItem(CHAVE);if(s)return Sim.migrar(JSON.parse(s))}catch(e){}return null}
+function mostrar(id){telaAtual=id;for(const t of ['titulo','mapa','jogo'])$('#'+t).hidden=t!==id;Som.musica(id==='jogo')}
+
+/* ---------- folhas ---------- */
+let aoFechar=null;
+function abrirFolha(html,fechavel){$('#papel').innerHTML=html;$('#folha').hidden=false;$('#folha').dataset.fechavel=fechavel?'1':'';$('#papel').scrollTop=0;
+  const b=$('#papel .bt:not(.sec)')||$('#papel button');if(b)b.focus({preventScroll:true})}
+function fecharFolha(){$('#folha').hidden=true;$('#papel').innerHTML='';const f=aoFechar;aoFechar=null;if(f)f()}
+
+/* ---------- mapa ---------- */
+function proximoNivel(){for(const L of Sim.NIV)if(Sim.nivAberto(G,L.id)&&!(G.est[L.id]>=1))return L.id;return null}
+function pintarSom(){document.querySelectorAll('.bt-som').forEach(b=>{b.innerHTML=SOM_ICO(Som.nivel);b.setAttribute('aria-label',['Som desligado','Só efeitos','Música e efeitos'][Som.nivel])})}
+function pintarMapa(){
+  $('#saldo-moedas').innerHTML=MOEDA+`<span class="num">${G.moedas}</span>`;
+  $('#saldo-est').innerHTML=estrela(1)+`<span class="num">${Sim.totalEst(G)}</span>`;
+  const vez=proximoNivel(),tot=Sim.totalEst(G);let h='',fechadas=0;
+  if(Sim.diaAberto(G)){
+    const d=hoje(),L=Sim.nivelDoDia(d),D=G.dia,seq=Sim.seqDoDia(G,d),[,m,dd]=d.split('-');
+    h+=`<button class="dia" data-abre="dia"><span class="folhinha"><b>${+dd}</b>${MESES[+m-1]}</span><span class="dia-txt"><span class="hora">Prato do dia · ${Sim.COZ[L.c].curto}</span><b>${L.n}</b><small>${D.d===d?'Melhor de hoje: '+D.melhor+' moedas':'Ainda não jogou hoje.'}</small></span>${seq>=2?`<span class="seq">${seq} dias</span>`:''}</button>`;
+  }
+  Sim.COZ.forEach((C,c)=>{
+    const aberta=Sim.cozAberta(G,c);
+    if(C.fim&&!G.fim)return; /* cozinha de depois do final: nem aparece antes */
+    if(!aberta&&fechadas++)return; /* só a próxima cozinha fechada aparece; o resto é surpresa */
+    h+=`<article class="coz${aberta?'':' fechada'}"><p class="hora">${C.hora}</p><h2>${C.n}</h2>`;
+    if(aberta){
+      h+='<div class="niveis">'+Sim.NIV.filter(L=>L.c===c).map((L,i)=>{
+        const ab=Sim.nivAberto(G,L.id),e=G.est[L.id]||0;
+        return `<button class="niv${ab?'':' trancado'}${L.id===vez?' vez':''}" data-niv="${L.id}"${ab?'':' disabled'} aria-label="Turno ${i+1}: ${L.n}${ab?', '+e+' de 3 estrelas':', trancado'}">${i+1}${ab?`<span class="ests">${estrelas(e)}</span>`:''}${G.chef[L.id]?CHAPEU:''}</button>`}).join('')+'</div>';
+      if(G.fim&&(!C.fim||G.est[Sim.NIV.filter(L=>L.c===c).pop().id]>=1))h+=`<button class="bt-rod" data-rod="rod-${C.id}"><b>Rodízio</b><span>${G.rod[C.id]?'recorde '+G.rod[C.id]+' moedas':'sem relógio'}</span></button>`;
+    }else h+=`<p class="tranca">Abre com ${C.req} estrelas. Você tem ${tot}.</p>`;
+    h+='</article>';
+  });
+  $('#cozinhas').innerHTML=h;
+  let a='';
+  if(G.cont.pratos>0)a+='<button class="bt sec peq" data-abre="caderno">Receitas</button>';
+  if(Sim.lojaAberta(G))a+='<button class="bt sec peq" data-abre="loja">Melhorias</button>';
+  if(Object.keys(G.trof).length)a+='<button class="bt sec peq" data-abre="trofeus">Troféus</button>';
+  $('#atalhos').innerHTML=a;
+  $('#rodape-mapa').innerHTML=(salvoOk?'Jogo salvo neste aparelho.':'Este navegador não deixou salvar. O progresso vale só enquanto a página ficar aberta.')+
+    (G.cont.turnos?' <button class="link" data-abre="apagar">Apagar tudo</button>':'');
+  pintarSom();
+}
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const hoje=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+function abrirDia(){
+  const d=hoje(),L=Sim.nivelDoDia(d),C=Sim.COZ[L.c],D=G.dia,seq=Sim.seqDoDia(G,d),[y,m,dd]=d.split('-');
+  const sem=new Date(+y,+m-1,+dd).toLocaleDateString('pt-BR',{weekday:'long'});
+  let h=`<div><p class="hora">Prato do dia · ${sem}, ${dd}/${m} · ${L.dur} segundos</p><h2>${L.n}</h2></div>`;
+  h+=`<p class="fala"><b>${C.dono}</b>${FALAS_DIA[L.regra]}</p><div class="novidade">${Sim.REGRAS.find(r=>r.id===L.regra).d}</div>`;
+  h+=`<div class="cartoes">${L.r.map(r=>cartao(r,false,L.regra==='contra')).join('')}</div>`;
+  h+=`<p class="metas"><span>${C.curto}. Igual para todo mundo, sem melhorias. Dá para repetir: vale o melhor do dia.</span></p>`;
+  h+=`<p class="metas">${D.d===d?`<span class="meta">${MOEDA}<span class="num">${D.melhor}</span></span><span>melhor de hoje, em ${D.tent} ${D.tent===1?'tentativa':'tentativas'}</span>`:'<span>Ainda não jogou hoje.</span>'}${seq>=2?`<span class="meta">${seq} dias seguidos</span>`:''}</p>`;
+  h+=`<div class="botoes"><button class="bt sec peq" data-a="fechar">Voltar</button><button class="bt" data-a="jogar" data-id="dia">Abrir a cozinha</button></div>`;
+  abrirFolha(h,true);
+}
+function textoDoDia(){
+  const D=G.dia,L=Sim.nivelDoDia(D.d),[,m,dd]=D.d.split('-'),seq=Sim.seqDoDia(G,D.d);
+  const l=[`Prato Cheio · prato do dia ${dd}/${m}`,`${Sim.COZ[L.c].curto} · ${L.n}`,
+    `${D.pratos} ${D.pratos===1?'prato':'pratos'} · ${D.melhor} moedas${D.tent>1?` · ${D.tent} tentativas`:''}`];
+  if(D.marcas)l.push([...D.marcas].map(c=>({a:'🟩',b:'🟨',x:'🟥'})[c]||'').join(''));
+  if(seq>=2)l.push(seq+' dias seguidos');
+  if(/\.github\.io$/.test(location.hostname))l.push(location.origin+location.pathname);
+  return l.join('\n');
+}
+/* Tenta a folha de compartilhar do celular, depois a área de transferência; se nada for permitido, mostra o texto para copiar à mão. */
+async function partilhar(bt){
+  const txt=textoDoDia(),feito=m=>{bt.textContent=m;setTimeout(()=>{if(bt.isConnected)bt.textContent='Mandar para os amigos'},1800)};
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);feito('Copiado');return}catch(e){}
+  if(!$('#papel .copia')){const t=document.createElement('textarea');t.className='copia';t.readOnly=true;t.value=txt;bt.closest('.botoes').before(t);t.focus();t.select()}
+  feito('Copie o texto acima');
+}
+function cartao(r,nova,contra){const R=Sim.REC[r],p=contra?R.p.slice().reverse():R.p;return `<div class="cartao"><b>${R.n}</b>${nova?'<em class="tag">nova</em>':''}<div class="passos">${passosDe(p,null,R.forno)}</div></div>`}
+function abrirIntro(id){
+  const L=Sim.NIVEL[id],C=Sim.COZ[L.c],novas=Sim.receitasNovas(L),n=Sim.NIV.filter(x=>x.c===L.c).indexOf(L)+1;
+  const ordem=L.r.slice().sort((a,b)=>novas.includes(b)-novas.includes(a));
+  let h=`<div><p class="hora">${C.curto} · turno ${n} de 5 · ${L.dur} segundos</p><h2>${L.n}</h2></div><p class="fala"><b>${C.dono}</b>${FALAS[id]}</p>`;
+  if(L.novo&&!G.est[id])h+=`<div class="novidade">${NOVID[L.novo]}</div>`;
+  h+=`<div class="cartoes">${ordem.map(r=>cartao(r,novas.includes(r)&&!G.est[id])).join('')}</div>`;
+  h+=`<p class="metas">${L.est.map((m,i)=>`<span class="meta">${estrela(1).repeat(i+1)}<span class="num">${m}</span></span>`).join('')}<span>moedas${G.rec[id]?' · seu recorde: '+G.rec[id]:''}</span></p>`;
+  if(G.fim)h+=`<button class="chave" data-a="cabeca" aria-pressed="${cabeca}"><i></i><span><b>De cabeça</b>A comanda mostra só o nome do prato. Vale 50% a mais, e com duas estrelas você ganha o chapéu de chef do turno.</span></button>`;
+  h+=`<div class="botoes"><button class="bt sec peq" data-a="fechar">Voltar</button><button class="bt" data-a="jogar" data-id="${id}">Abrir a cozinha</button></div>`;
+  abrirFolha(h,true);
+}
+function abrirRodizio(id){
+  const C=Sim.COZ.find(c=>'rod-'+c.id===id);
+  abrirFolha(`<div><p class="hora">${C.curto} · sem relógio</p><h2>Rodízio</h2></div>
+    <p class="fala"><b>${C.dono}</b>Todas as receitas da casa, cada vez mais rápido. Acaba quando o terceiro freguês for embora.</p>
+    <div class="cartoes">${Sim.receitasDaCoz(Sim.COZ.indexOf(C)).map(r=>cartao(r)).join('')}</div>
+    <p class="metas"><span>${G.rod[C.id]?'Seu recorde: '+G.rod[C.id]+' moedas':'Ainda sem recorde.'}</span></p>
+    <div class="botoes"><button class="bt sec peq" data-a="fechar">Voltar</button><button class="bt" data-a="jogar" data-id="${id}">Abrir a cozinha</button></div>`,true);
+}
+function abrirCaderno(){
+  let h='<h2>Caderno de receitas</h2>';
+  Sim.COZ.forEach((C,c)=>{
+    if(!Sim.cozAberta(G,c))return;
+    h+=`<h3>${C.curto}</h3><div class="lista">`+Sim.receitasDaCoz(c).map(r=>{const R=Sim.REC[r],n=G.feitos[r]||0;
+      if(!n&&!Sim.NIV.some(L=>L.r.includes(r)&&Sim.nivAberto(G,L.id)))return '<div class="receita"><b>???</b><small>Você ainda não chegou nessa.</small></div>';
+      return `<div class="receita"><b>${R.n}</b><div class="passos">${passosDe(R.p,null,R.forno)}</div><p class="ordem">${R.p.map(i=>Sim.ING[i].n).join(' → ')}${R.forno?' → fogo':''}</p>${R.var&&G.cont.vars?`<p class="ordem">Também pedem: ${R.var.map(v=>v.n).join(' · ')}</p>`:''}<p>${R.nota}</p><small>${n?'Você já fez '+n+(n===1?' vez.':' vezes.'):'Ainda não fez.'}</small></div>`}).join('')+'</div>';
+  });
+  abrirFolha(h+'<div class="botoes"><button class="bt sec peq" data-a="fechar">Fechar</button></div>',true);
+}
+function abrirLoja(){
+  let h=`<div><h2>Melhorias</h2><p class="metas" style="margin-top:6px"><span class="meta">${MOEDA}<span class="num">${G.moedas}</span></span><span>para gastar</span></p></div><div class="lista">`;
+  for(const u of Sim.UPG){const n=G.upg[u.id]||0,p=Sim.precoUpg(G,u.id);
+    h+=`<div class="item"><div><b>${u.n}</b>${u.d}<div class="pinos">${u.p.map((x,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div></div>`+
+      (p===null?'<span class="hora">no máximo</span>':`<button class="bt peq preco" data-a="comprar" data-id="${u.id}"${G.moedas<p?' disabled':''} aria-label="Comprar por ${p} moedas">${MOEDA}<span class="num">${p}</span></button>`)+'</div>'}
+  abrirFolha(h+'</div><div class="botoes"><button class="bt sec peq" data-a="fechar">Fechar</button></div>',true);
+}
+function abrirTrofeus(){
+  let h='<h2>Troféus</h2><div class="lista">';
+  for(const t of Sim.TROF){const tem=!!G.trof[t.id];
+    if(t.depois&&!G.fim&&!tem)continue;
+    if(t.dia&&!Sim.diaAberto(G)&&!tem)continue;
+    if(t.var&&!G.cont.vars&&!tem)continue;
+    if(t.seg&&!tem){h+=`<div class="item apagado">${TROFEU('#B9B8AA')}<div><b>???</b>Segredo.</div></div>`;continue}
+    h+=`<div class="item${tem?'':' apagado'}">${TROFEU(tem?'#F6B626':'#B9B8AA')}<div><b>${t.n}</b>${t.d}</div></div>`}
+  abrirFolha(h+'</div><div class="botoes"><button class="bt sec peq" data-a="fechar">Fechar</button></div>',true);
+}
+function abrirApagar(){
+  abrirFolha(`<h2>Apagar tudo?</h2><p>Estrelas, moedas, melhorias e troféus somem deste aparelho. Não dá para desfazer.</p>
+    <div class="botoes"><button class="bt" data-a="fechar">Deixa como está</button><button class="bt sec peq" data-a="apagar">Apagar</button></div>`,true);
+}
+
+/* ---------- turno na tela ---------- */
+function abrirTurno(id){
+  T=Sim.novoTurno(G,id,(Math.random()*2147483647)|0,{cabeca:cabeca&&G.fim&&!id.startsWith('rod-'),data:hoje()});
+  pausado=false;encerrado=false;ultimo=0;ultSeg=-1;coms.clear();
+  const L=T.L;
+  $('#trilho').innerHTML='';$('#flutua').innerHTML='';$('#combo').hidden=true;$('#jogo').classList.remove('final');
+  $('#relogio').hidden=T.rod;$('#tempo').hidden=T.rod;$('#vidas').hidden=!T.rod;
+  $('#bandeja').innerHTML=Sim.bandeja(L).map(i=>`<button class="cuba${Sim.ING[i].fogo?' fogo':''}" data-ing="${i}">${sv(ico(i,false))}<span>${Sim.ING[i].n}</span></button>`).join('');
+  $('#chapa').hidden=!Sim.temChapa(L);
+  const c=COACH[L.id];$('#coach').hidden=!(c&&L.dica&&!T.cabeca);if(c)$('#coach').textContent=c;
+  pintarChapa();pintarPrato();pintarMoedas();pintarVidas();
+  mostrar('jogo');cancelAnimationFrame(quadroId);quadroId=requestAnimationFrame(quadro);
+}
+function pintarMoedas(){$('#moedas-turno').innerHTML=MOEDA+`<span class="num">${T.moedas}</span>`}
+function pintarVidas(){if(!T.rod)return;$('#vidas').innerHTML=[0,1,2].map(i=>`<span class="${i<T.vidas?'':'perdida'}">${sv(rosto(11+i*9,i<T.vidas?0:2),'0 0 32 32')}</span>`).join('')+`<span class="num">${T.serv} ${T.serv===1?'prato':'pratos'}</span>`}
+function pintarPrato(){
+  const f=Sim.forma(T);$('#prato').innerHTML=desenhoPrato(T.prato,f);$('#bt-lixo').hidden=!T.prato.length;
+  const k=T.prato.length,casam=Sim.casam(T);
+  for(const tk of T.tickets){const el=coms.get(tk.id);if(!el)continue;const sim=casam.includes(tk);
+    el.classList.toggle('ativa',k>0&&sim);el.classList.toggle('fora',k>0&&!sim);
+    el.querySelectorAll('.passo:not(.sem):not(.vai)').forEach((p,i)=>p.classList.toggle('feito',sim&&i<k))}
+  pintarDicas();
+}
+function pintarChapa(){
+  const ch=$('#chapa');
+  ch.innerHTML=T.bocas.map((b,i)=>{
+    if(!b)return `<button class="boca vazia" data-i="${i}" aria-label="Boca ${i+1} vazia" tabindex="-1"></button>`;
+    const n=b.prato?Sim.REC[b.r].n:Sim.ING[b.ing].n,rot=b.e==='pronto'?'pronto':b.e==='queimado'?'queimou':'';
+    return `<button class="boca ${b.e}" data-i="${i}" aria-label="${n}: ${b.e}">${sv('<circle cx="30" cy="30" r="25" stroke="#2E383A"/><circle class="prog" cx="30" cy="30" r="25"/>','0 0 60 60','anel')}${sv(b.prato?ICOP[b.r](b.e!=='cru'):ico(b.ing,b.e!=='cru'),null,'ic')}${rot?`<em>${rot}</em>`:''}</button>`}).join('');
+  bocaEls=[...ch.children];bocaEls.forEach(el=>{el._prog=el.querySelector('.prog')});
+  pintarDicas();
+}
+/* Nos turnos de aprender, a próxima cuba (ou o item pronto na chapa) fica piscando. */
+function pintarDicas(){
+  const on=T&&T.L.dica&&!T.cabeca&&!T.fim,prox=on?Sim.proximos(T):[];
+  const precisa=prox.filter(i=>Sim.ING[i].fogo),prontos=T.bocas.filter(b=>b&&b.e==='pronto'&&precisa.includes(b.ing)).map(b=>b.ing);
+  document.querySelectorAll('.cuba').forEach(b=>{const i=b.dataset.ing;
+    b.classList.toggle('dica',prox.includes(i)&&(!Sim.ING[i].fogo||!T.bocas.some(x=>x&&x.ing===i&&x.e!=='queimado')))});
+  bocaEls.forEach((el,i)=>{const b=T.bocas[i];el.classList.toggle('dica',!!b&&(b.e==='queimado'&&on||b.e==='pronto'&&(prontos.includes(b.ing)||on&&!!b.prato)))});
+}
+function novaComanda(tk){
+  const R=Sim.REC[tk.r],el=document.createElement('div');
+  el.className='comanda';el.style.setProperty('--giro',((tk.cli%7)-3)*.45+'deg');
+  el.innerHTML=`<i class="clipe"></i><div class="cab">${sv(rosto(tk.cli,0),'0 0 32 32')}<b>${R.n}${tk.vr?`<small>${tk.vr.n}</small>`:''}</b></div><div class="passos">${T.cabeca?'<em>de cabeça</em>':passosDe(tk.p,tk.vr,R.forno)}</div><div class="pac"><i></i></div>${tk.pressa?'<span class="carimbo">com pressa</span>':''}`;
+  el._barra=el.querySelector('.pac i');el._rosto=el.querySelector('.cab svg');el._h=0;
+  coms.set(tk.id,el);$('#trilho').appendChild(el);
+}
+/* A comanda que sai vira um fantasma solto, para as outras ocuparem o lugar na hora. */
+function tirarComanda(id,cls){
+  const el=coms.get(id);if(!el)return;coms.delete(id);
+  const x=el.offsetLeft,y=el.offsetTop,w=el.offsetWidth;
+  el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';
+  el.classList.remove('aperto','ativa','fora');el.classList.add('fantasma',cls);
+  setTimeout(()=>el.remove(),420);
+}
+function flutuar(txt,sub){const s=document.createElement('span');s.className='mais';s.innerHTML=txt+(sub?`<small>${sub}</small>`:'');$('#flutua').appendChild(s);setTimeout(()=>s.remove(),820)}
+function reanimar(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function consumir(){
+  if(!T||!T.fx.length)return;
+  let prato=false,chapa=false;
+  for(const f of T.fx){switch(f.k){
+    case 'chega':{const tk=T.tickets.find(x=>x.id===f.id);if(tk)novaComanda(tk);Som.tocar('chega');prato=true;break}
+    case 'foi':tirarComanda(f.id,'sai-ruim');Som.tocar('foi');pintarVidas();prato=true;break;
+    case 'serviu':{tirarComanda(f.id,'sai-bom');Som.tocar('serviu');
+      const ps=$('#prato-sai');ps.innerHTML=Sim.REC[f.r].forno?pratoInteiro(f.r):desenhoPrato(f.prato,Sim.REC[f.r].f);reanimar(ps,'voa');
+      flutuar('+'+f.ganho,f.combo>=3?f.combo+' seguidos':f.gorj>0?'gorjeta '+f.gorj:'');
+      const cb=$('#combo');cb.hidden=f.combo<3;cb.textContent=f.combo+' seguidos';
+      pintarMoedas();pintarVidas();prato=true;break}
+    case 'pos':Som.tocar('toque',f.n);reanimar($('#prato'),'pop');prato=true;break;
+    case 'erro':Som.tocar('erro');reanimar($('#bandeja'),'erro');$('#combo').hidden=true;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}break;
+    case 'fogo':Som.tocar('fogo');chapa=true;break;
+    case 'forno':Som.tocar('fogo');reanimar($('#prato'),'pop');chapa=true;prato=true;break;
+    case 'semdono':Som.tocar('cru');if(bocaEls[f.i])reanimar(bocaEls[f.i],'nao');break;
+    case 'pronto':Som.tocar('pronto');chapa=true;break;
+    case 'queimou':Som.tocar('queimou');chapa=true;break;
+    case 'limpou':Som.tocar('limpou');chapa=true;break;
+    case 'tirou':chapa=true;break;
+    case 'cheio':Som.tocar('cheio');reanimar($('#chapa'),'nao');break;
+    case 'cru':Som.tocar('cru');if(bocaEls[f.i])reanimar(bocaEls[f.i],'nao');break;
+    case 'caiu':case 'lixo':Som.tocar('lixo');prato=true;break;
+    case 'fim':encerrar();break;
+  }}
+  T.fx.length=0;
+  if(chapa)pintarChapa();
+  if(prato)pintarPrato();else if(chapa)pintarDicas();
+  if(chapa||prato){const nf=Sim.noFogo(T);for(const tk of T.tickets){const el=coms.get(tk.id);if(el)el.classList.toggle('nofogo',nf.includes(tk.id))}}
+}
+function pintarVivo(){
+  if(!T.rod){const rest=Math.max(0,T.dur-T.t);$('#relogio i').style.transform=`scaleX(${rest/T.dur})`;
+    const s=Math.ceil(rest);if(s!==ultSeg){ultSeg=s;$('#tempo').textContent=s;$('#jogo').classList.toggle('final',s<=10);if(s<=5&&s>0)Som.tocar('tique')}}
+  for(const tk of T.tickets){const el=coms.get(tk.id);if(!el)continue;const f=Math.max(0,tk.pac/tk.pacMax);
+    el._barra.style.transform=`scaleX(${f})`;const h=f>.55?0:f>.28?1:2;
+    if(h!==el._h){el._h=h;el._rosto.innerHTML=rosto(tk.cli,h);el.classList.toggle('aperto',h===2)}}
+  T.bocas.forEach((b,i)=>{const el=bocaEls[i];if(!b||!el||!el._prog)return;
+    const p=b.e==='cru'?b.t/(b.prato?Sim.REC[b.r].forno:Sim.ING[b.ing].fogo):b.e==='pronto'?1-b.t/T.queima:0;el._prog.style.strokeDashoffset=157.1*(1-Math.max(0,Math.min(1,p)))});
+  $('#bandeja').classList.toggle('travada',T.trava>0);
+}
+function quadro(ts){
+  if(!T||encerrado)return;
+  quadroId=requestAnimationFrame(quadro);
+  if(pausado){ultimo=0;return}
+  const dt=ultimo?Math.min(.1,(ts-ultimo)/1000):0;ultimo=ts;
+  Sim.passo(T,dt);consumir();if(!encerrado)pintarVivo();
+}
+function encerrar(){
+  if(encerrado)return;encerrado=true;cancelAnimationFrame(quadroId);
+  Som.tocar('apito');pintarDicas();if(!T.rod){$('#tempo').textContent='0';$('#relogio i').style.transform='scaleX(0)'}
+  const res=Sim.fechar(G,T);salvar();
+  setTimeout(()=>abrirResultado(res),600);
+}
+function pausar(){
+  if(!T||encerrado||pausado||telaAtual!=='jogo')return;pausado=true;
+  aoFechar=()=>{pausado=false};
+  abrirFolha(`<h2>Pausa</h2><p>O relógio parou. A freguesia finge que não viu.</p>
+    <div class="botoes"><button class="bt" data-a="fechar">Continuar</button></div>
+    <div class="botoes"><button class="bt sec peq" data-a="denovo">Recomeçar o turno</button><button class="bt sec peq" data-a="sair">Sair</button><button class="redondo bt-som" aria-label="Som"></button></div>`,false);
+  pintarSom();
+}
+function abrirResultado(res){
+  const L=T.L,id=T.id;
+  let h='';
+  if(T.rod){
+    h+=`<div class="centro"><p class="hora">Rodízio · ${Sim.COZ[L.c].curto}</p><h2>${res.serv} ${res.serv===1?'prato':'pratos'}</h2></div><p class="placar">${MOEDA}<span class="num">${res.moedas}</span></p>`;
+    h+=`<p class="centro">${res.recorde?'Recorde novo.':'Seu recorde: '+(G.rod[Sim.COZ[L.c].id]||0)+' moedas.'}</p>`+reacao(res);
+  }else if(res.dia){
+    const [,m,dd]=L.data.split('-'),D=G.dia,seq=res.dia.seq;
+    h+=`<div class="centro"><p class="hora">Prato do dia · ${dd}/${m} · ${Sim.COZ[L.c].curto}</p><h2>${L.n}</h2></div><p class="placar">${MOEDA}<span class="num">${res.moedas}</span></p>`;
+    h+=`<p class="centro">${res.dia.tent===1?'Primeira de hoje. Dá para repetir: vale o melhor do dia.':res.recorde?'Melhor de hoje.':'Seu melhor de hoje: '+D.melhor+' moedas.'}</p>`;
+    if(T.marcas)h+=`<div class="marcas" role="img" aria-label="Um quadrado por freguês: verde servido rápido, amarelo servido no aperto, vermelho foi embora">${[...T.marcas].map(c=>`<i class="${c}"></i>`).join('')}</div>`;
+    if(seq>=2)h+=`<p class="centro rodape">${seq} dias seguidos de prato do dia.</p>`;
+    h+=reacao(res);
+  }else{
+    h+=`<div class="centro"><p class="hora">${Sim.COZ[L.c].curto} · ${L.n}</p></div><div class="ests-grande">${[0,1,2].map(i=>`<span class="${i<res.est?'ganha':''}" style="animation-delay:${.15+i*.28}s">${estrela(i<res.est)}</span>`).join('')}</div>`;
+    h+=`<p class="placar">${MOEDA}<span class="num">${res.moedas}</span></p>`;
+    const falta=L.est[Math.min(2,res.est)]-res.moedas;
+    h+=reacao(res);
+    if(res.est<3)h+=`<p class="centro rodape">Faltaram ${falta} ${falta===1?'moeda':'moedas'} para a ${['primeira','segunda','terceira'][res.est]} estrela.${res.recorde?' Recorde novo.':''}</p>`;
+    else if(res.recorde)h+='<p class="centro rodape">Recorde novo.</p>';
+  }
+  h+=`<div class="linhas"><span>Pratos servidos</span><b class="num">${res.serv}</b><span>Maior sequência sem errar</span><b class="num">${res.maxCombo}</b><span>Fregueses que foram embora</span><b class="num">${res.foram}</b></div>`;
+  if(res.chef)h+=`<div class="conquista">${CHAPEU}<div><b>Chapéu de chef</b>Duas estrelas de cabeça neste turno.</div></div>`;
+  for(const t of res.trof){const d=Sim.TROF.find(x=>x.id===t);h+=`<div class="conquista">${TROFEU('#16302B')}<div><b>Troféu: ${d.n}</b>${d.d}</div></div>`}
+  for(const a of res.abriu)h+=`<div class="conquista">${CHAVE_ICO}<div><b>Abriu: ${a}</b>${a==='Melhorias'?'Dá para gastar as moedas na cozinha. Fica no mapa.':a==='Prato do dia'?'Um turno por dia, igual para todo mundo. Fica no alto do mapa.':'Cozinha nova no mapa.'}</div></div>`;
+  if(res.final)h+=`<div class="novidade"><b>Você fechou o sábado à noite</b>A Jô te deu a chave da lanchonete e um avental com seu nome escrito errado. Agora toda cozinha tem <b style="display:inline;font-size:inherit">Rodízio</b>, e todo turno pode ser jogado <b style="display:inline;font-size:inherit">de cabeça</b>.</div>`;
+  const i=Sim.NIV.findIndex(x=>x.id===id),prox=!T.rod&&res.est>=1&&Sim.NIV[i+1]&&Sim.nivAberto(G,Sim.NIV[i+1].id)?Sim.NIV[i+1].id:null;
+  if(res.dia)h+='<div class="botoes"><button class="bt" data-a="partilhar">Mandar para os amigos</button></div>';
+  h+=`<div class="botoes"><button class="bt sec peq" data-a="mapa">Mapa</button><button class="bt${prox||res.dia?' sec peq':''}"${res.dia?' style="flex:1"':''} data-a="denovo">De novo</button>${prox?`<button class="bt" data-a="proximo" data-id="${prox}">Próximo</button>`:''}</div>`;
+  abrirFolha(h,false);
+  if(!T.rod&&!res.dia)for(let k=0;k<res.est;k++)setTimeout(()=>Som.tocar('estrela',k),150+k*280);
+  if(res.trof.length||res.final)setTimeout(()=>Som.tocar('trofeu'),1100);
+}
+function irMapa(){T=null;encerrado=false;pausado=false;cancelAnimationFrame(quadroId);pintarMapa();mostrar('mapa')}
+
+/* ---------- toques ---------- */
+function agir(fn){if(!T||pausado||encerrado)return;fn();consumir()}
+function ligarToque(sel,filho,fn){
+  const el=$(sel);
+  el.addEventListener('pointerdown',e=>{const b=e.target.closest(filho);if(!b||!el.contains(b))return;e.preventDefault();agir(()=>fn(b))});
+  el.addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest(filho);if(b)agir(()=>fn(b))}); /* teclado */
+}
+ligarToque('#bandeja','.cuba',b=>{Sim.tocar(T,b.dataset.ing);reanimar(b,'toque');setTimeout(()=>b.classList.remove('toque'),90)});
+ligarToque('#chapa','.boca',b=>Sim.pegar(T,+b.dataset.i));
+ligarToque('.prato-area','#bt-lixo',()=>Sim.lixo(T));
+$('#bt-pausa').addEventListener('click',pausar);
+$('#bt-comecar').addEventListener('click',()=>{Som.acordar();Som.tocar('clique');pintarMapa();mostrar('mapa');if(!G.cont.turnos)abrirIntro('p1')});
+$('#mapa').addEventListener('click',e=>{
+  const n=e.target.closest('[data-niv]'),r=e.target.closest('[data-rod]'),a=e.target.closest('[data-abre]'),s=e.target.closest('.bt-som');
+  if(s){Som.alternar();pintarSom();Som.tocar('clique');return}
+  if(n||r||a)Som.tocar('clique');
+  if(n&&!n.disabled)abrirIntro(n.dataset.niv);
+  else if(r)abrirRodizio(r.dataset.rod);
+  else if(a)({caderno:abrirCaderno,loja:abrirLoja,trofeus:abrirTrofeus,apagar:abrirApagar,dia:abrirDia})[a.dataset.abre]();
+});
+$('#folha').addEventListener('click',e=>{
+  if(e.target===$('#folha')){if($('#folha').dataset.fechavel)fecharFolha();return}
+  if(e.target.closest('.bt-som')){Som.alternar();pintarSom();Som.tocar('clique');return}
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a;Som.tocar(a==='comprar'?'compra':'clique');
+  if(a==='fechar')fecharFolha();
+  else if(a==='partilhar')partilhar(b);
+  else if(a==='cabeca'){cabeca=!cabeca;b.setAttribute('aria-pressed',cabeca)}
+  else if(a==='jogar'||a==='proximo'){aoFechar=null;const id=b.dataset.id;fecharFolha();if(a==='proximo'){irMapa();abrirIntro(id)}else abrirTurno(id)}
+  else if(a==='denovo'){aoFechar=null;const id=T.id;fecharFolha();abrirTurno(id)}
+  else if(a==='sair'||a==='mapa'){aoFechar=null;fecharFolha();irMapa()}
+  else if(a==='comprar'){if(Sim.comprar(G,b.dataset.id)){salvar();pintarMapa();abrirLoja()}}
+  else if(a==='apagar'){G=Sim.novoJogo();cabeca=false;salvar();fecharFolha();pintarMapa()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#folha').hidden&&$('#folha').dataset.fechavel)fecharFolha();else if(e.key==='Escape')pausar()});
+document.addEventListener('visibilitychange',()=>{Som.esconder(document.hidden);if(document.hidden)pausar()});
+document.addEventListener('contextmenu',e=>{if(telaAtual==='jogo')e.preventDefault()});
+
+/* ---------- partida ---------- */
+function partida(d){
+  G=carregar()||(d&&d.v?Sim.migrar(d):null)||Sim.novoJogo();
+  $('#capa-prato').innerHTML=sv(desenhoPrato(['arroz','feijao','bife','ovo','salada'],'prato'),'0 0 200 150');
+  if(G.cont.turnos)$('#bt-comecar').textContent='Continuar';
+  mostrar('titulo');
+  try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>G)}catch(e){}
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(partida);else partida(window.claude&&window.claude.hot&&window.claude.hot.data);
+</script>
+</body>
+</html>
