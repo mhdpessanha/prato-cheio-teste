@@ -346,7 +346,7 @@ svg{display:block}
    a receita de alguma comanda aberta, e o prato sai sozinho quando fecha uma receita. */
 const Sim=(()=>{
 'use strict';
-const V=4;
+const V=5;
 const QUEIMA=7;   /* segundos que um item pronto aguenta na chapa antes de queimar */
 const TRAVA=.45;  /* segundos de mão travada depois de um toque errado */
 
@@ -357,7 +357,8 @@ const ING={
   arroz:{n:'Arroz'},feijao:{n:'Feijão'},bife:{n:'Bife',fogo:3.6},salada:{n:'Salada'},frango:{n:'Frango',fogo:4},
   molho:{n:'Molho'},creme:{n:'Creme'},palha:{n:'Palha'},
   hamburguer:{n:'Hambúrguer',fogo:3.6},batata:{n:'Batata',fogo:4},salsicha:{n:'Salsicha',fogo:3},alface:{n:'Alface'},tomate:{n:'Tomate'},
-  goma:{n:'Goma'},acai:{n:'Açaí'},coentro:{n:'Coentro'},peixe:{n:'Peixe',fogo:3.8},coco:{n:'Coco'},dende:{n:'Dendê'}
+  goma:{n:'Goma'},acai:{n:'Açaí'},coentro:{n:'Coentro'},peixe:{n:'Peixe',fogo:3.8},coco:{n:'Coco'},dende:{n:'Dendê'},
+  massa:{n:'Massa'},carne:{n:'Carne'},cana:{n:'Cana'},limao:{n:'Limão'},palmito:{n:'Palmito'}
 };
 
 /* f: como o prato é desenhado (pilha, copo ou prato). p: passos, na ordem. Dentro de uma cozinha,
@@ -365,7 +366,9 @@ const ING={
    var: pedidos com mudança, como [nome, tipo, ingrediente, posição]. 'sem' tira o ingrediente, 'dobro' repete,
    'mais' encaixa um ingrediente na posição dada. As mudanças também não podem virar o começo de outro pedido.
    forno: segundos no fogo de um prato que vai inteiro para lá. Ele é montado no prato e, no último ingrediente,
-   pula para uma boca; pronto, um toque nele serve a comanda. Receita com forno não leva ingrediente de chapa. */
+   pula para uma boca; pronto, um toque nele serve a comanda. Receita com forno não leva ingrediente de chapa.
+   em: onde ele vai ('frigideira' se não disser, 'fritadeira' ou 'chapa'); muda o desenho e o texto, não a regra.
+   qm: multiplica o tempo que ele aguenta pronto antes de queimar (o pastel queima mais depressa). */
 const REC={
   paomant:{n:'Pão com manteiga',f:'pilha',p:['pao','manteiga'],nota:'Pão francês aberto e manteiga. Passado na chapa, vira o pão na chapa das padarias.'},
   pingado:{n:'Pingado',f:'copo',p:['cafe','leite'],nota:'Café com leite servido no copo. Em muita padaria é o primeiro pedido do dia.',var:[['café duplo','mais','cafe',1]]},
@@ -388,7 +391,14 @@ const REC={
   tapbanana:{n:'Tapioca de banana',f:'prato',p:['goma','banana'],forno:4.5,nota:'A versão doce: banana por dentro e, em muita casa, canela por cima.'},
   baiao:{n:'Baião de dois',f:'prato',p:['arroz','feijao','queijo','coentro'],nota:'Do Ceará: arroz e feijão cozidos juntos na mesma panela, com queijo coalho e coentro.',var:[['capricha no queijo','dobro','queijo'],['sem queijo','sem','queijo']]},
   peixeacai:{n:'Peixe frito com açaí',f:'prato',p:['peixe','acai'],nota:'Parece invenção, mas é almoço de todo dia em Belém: peixe frito com açaí puro, sem açúcar.'},
-  moqueca:{n:'Moqueca',f:'prato',p:['peixe','coco','dende','coentro','arroz'],nota:'A baiana leva leite de coco e azeite de dendê. A capixaba não leva nenhum dos dois. Cada uma jura que a outra é só peixe ensopado.',var:[['sem coentro','sem','coentro'],['capricha no dendê','dobro','dende']]}
+  moqueca:{n:'Moqueca',f:'prato',p:['peixe','coco','dende','coentro','arroz'],nota:'A baiana leva leite de coco e azeite de dendê. A capixaba não leva nenhum dos dois. Cada uma jura que a outra é só peixe ensopado.',var:[['sem coentro','sem','coentro'],['capricha no dendê','dobro','dende']]},
+  pastelcarne:{n:'Pastel de carne',f:'prato',p:['massa','carne'],forno:2.8,em:'fritadeira',qm:.6,nota:'Pastel de feira: massa fina e bem esticada, carne moída refogada por dentro, frito em óleo bem quente até estufar.'},
+  cana:{n:'Caldo de cana',f:'copo',p:['cana','limao'],nota:'Também chamado de garapa: a cana passa pela moenda na hora. Com limão, é o par de sempre do pastel de feira.',var:[['copo grande','mais','cana',1]]},
+  pastelqueijo:{n:'Pastel de queijo',f:'prato',p:['massa','queijo'],forno:2.8,em:'fritadeira',qm:.6,nota:'Muçarela dentro da massa. Sai da fritadeira estufado, e o queijo estica até onde o braço alcança.'},
+  pastelpalmito:{n:'Pastel de palmito',f:'prato',p:['massa','palmito'],forno:2.8,em:'fritadeira',qm:.6,nota:'Palmito refogado, quase sempre num molho cremoso. Sabor de toda banca de pastel.'},
+  mistoquente:{n:'Misto-quente',f:'pilha',p:['pao','presunto','queijo','pao'],forno:4.6,em:'chapa',nota:'Pão, presunto e queijo, prensados na chapa até o queijo derreter. O misto frio é o mesmo lanche antes da chapa.'},
+  pastelpizza:{n:'Pastel de pizza',f:'prato',p:['massa','tomate','queijo'],forno:2.8,em:'fritadeira',qm:.6,nota:'O sabor “pizza” das pastelarias: muçarela, tomate e orégano. O orégano aqui fica por conta da imaginação.'},
+  bauru:{n:'Bauru na chapa',f:'pilha',p:['pao','presunto','queijo','tomate','pao'],forno:4.6,em:'chapa',nota:'O bauru original, de São Paulo, leva rosbife, queijo derretido, tomate e pepino. Em muita lanchonete virou presunto, queijo e tomate na chapa, que é o daqui.'}
 };
 const valor=p=>4+2*p.length+3*p.filter(x=>ING[x].fogo).length;
 const fogoDe=p=>p.filter(x=>ING[x].fogo).length;
@@ -399,12 +409,14 @@ for(const id in REC){const R=REC[id];R.id=id;R.fogo=fogoDe(R.p);R.v=valor(R.p)+(
     return{n,t,i,k,p}})}
 
 /* ing: ordem das cubas. Ingrediente novo entra sempre no fim, para as cubas antigas não mudarem de lugar.
-   fim: cozinha que só existe depois do final (antes disso nem aparece no mapa). */
+   fim: cozinha que só existe depois do final (antes disso nem aparece no mapa).
+   apos: cozinha que só existe (e já abre) depois que esse turno ganha a primeira estrela. */
 const COZ=[
   {id:'padaria',n:'Padaria do Seu Agenor',curto:'Padaria',dono:'Seu Agenor',hora:'Manhã',req:0,ing:['pao','manteiga','cafe','leite','presunto','queijo','ovo','banana','aveia']},
   {id:'restaurante',n:'Restaurante da Dona Zuleide',curto:'Restaurante',dono:'Dona Zuleide',hora:'Almoço',req:5,ing:['arroz','feijao','bife','salada','ovo','frango','molho','creme','palha']},
   {id:'lanchonete',n:'Lanchonete da Jô',curto:'Lanchonete',dono:'Jô',hora:'Noite',req:12,ing:['pao','hamburguer','queijo','batata','salsicha','molho','palha','alface','tomate','ovo']},
-  {id:'quintal',n:'Quintal da Tia Dalva',curto:'Quintal',dono:'Tia Dalva',hora:'Domingo',req:18,fim:1,ing:['goma','queijo','acai','banana','arroz','feijao','coentro','peixe','coco','dende']}
+  {id:'quintal',n:'Quintal da Tia Dalva',curto:'Quintal',dono:'Tia Dalva',hora:'Domingo',req:18,fim:1,ing:['goma','queijo','acai','banana','arroz','feijao','coentro','peixe','coco','dende']},
+  {id:'feira',n:'Pastel do Seu Tonho',curto:'Feira',dono:'Seu Tonho',hora:'Dia de feira',req:0,fim:1,apos:'q5',ing:['massa','carne','cana','limao','queijo','palmito','pao','presunto','tomate']}
 ];
 
 /* maxT: comandas ao mesmo tempo. int: segundos entre chegadas. pac: paciência base. dur: duração do turno.
@@ -430,7 +442,12 @@ const NIV=[
   {id:'q2',c:3,n:'Doce ou salgada',r:['tapqueijo','acai','tapbanana'],maxT:3,int:1.35,pac:15,dur:65,est:[210,500,785]},
   {id:'q3',c:3,n:'Dois na mesma panela',r:['tapqueijo','acai','tapbanana','baiao'],maxT:3,int:1.3,pac:14,dur:65,est:[180,445,795],var:0.35},
   {id:'q4',c:3,n:'Almoço em Belém',r:['tapqueijo','acai','tapbanana','baiao','peixeacai'],maxT:3,int:1.4,pac:14,dur:70,est:[175,420,725],var:0.4,pressa:0.2},
-  {id:'q5',c:3,n:'Baiana ou capixaba',r:['tapqueijo','acai','tapbanana','baiao','peixeacai','moqueca'],maxT:3,int:1.25,pac:13,dur:80,est:[160,405,795],var:0.4,pressa:0.3}
+  {id:'q5',c:3,n:'Baiana ou capixaba',r:['tapqueijo','acai','tapbanana','baiao','peixeacai','moqueca'],maxT:3,int:1.25,pac:13,dur:80,est:[160,405,795],var:0.4,pressa:0.3},
+  {id:'f1',c:4,n:'Hora do pastel',r:['pastelcarne','cana'],maxT:2,int:1.4,pac:12,dur:60,est:[205,495,720],novo:'frita',dica:1},
+  {id:'f2',c:4,n:'Carne, queijo ou palmito',r:['pastelcarne','cana','pastelqueijo','pastelpalmito'],maxT:3,int:1.15,pac:10,dur:65,est:[200,490,900]},
+  {id:'f3',c:4,n:'Chapa quente',r:['pastelcarne','cana','pastelqueijo','pastelpalmito','mistoquente'],maxT:3,int:1.05,pac:9,dur:70,est:[180,450,850],novo:'prensa',var:.4},
+  {id:'f4',c:4,n:'Sabor pizza',r:['pastelcarne','cana','pastelqueijo','pastelpalmito','mistoquente','pastelpizza'],maxT:3,int:0.95,pac:8,dur:70,est:[165,455,910],var:.4,pressa:0.25},
+  {id:'f5',c:4,n:'Hora da xepa',r:['pastelcarne','cana','pastelqueijo','pastelpalmito','mistoquente','pastelpizza','bauru'],maxT:3,int:0.85,pac:7,dur:80,est:[160,455,990],var:.4,pressa:0.35}
 ];
 const NIVEL={};for(const L of NIV)NIVEL[L.id]=L;
 const ULTIMO='l5';
@@ -463,7 +480,8 @@ const TROF=[
   {id:'ovo',n:'Rei do ovo',d:'Fritou 50 ovos.',seg:1},
   {id:'razao',n:'O freguês tem sempre razão',d:'Sirva 25 pedidos com mudança.',var:1},
   {id:'fiel',n:'Freguês fiel',d:'Jogue o prato do dia três dias seguidos.',dia:1},
-  {id:'semana',n:'Sete dias de avental',d:'Jogou o prato do dia sete dias seguidos.',seg:1}
+  {id:'semana',n:'Sete dias de avental',d:'Jogou o prato do dia sete dias seguidos.',seg:1},
+  {id:'xepa',n:'Hora da xepa',d:'Fechou o último turno da feira.',seg:1}
 ];
 
 /* ---------- jogo salvo ---------- */
@@ -488,7 +506,11 @@ function migrar(g){
 }
 
 const totalEst=G=>NIV.reduce((s,L)=>s+(G.est[L.id]||0),0);
-const cozAberta=(G,c)=>(!COZ[c].fim||!!G.fim)&&totalEst(G)>=COZ[c].req;
+/* cozinha que já pode aparecer no mapa (as de depois do final ficam escondidas até a hora delas) */
+const cozVisivel=(G,c)=>(!COZ[c].fim||!!G.fim)&&(!COZ[c].apos||(G.est[COZ[c].apos]||0)>=1);
+const cozAberta=(G,c)=>cozVisivel(G,c)&&totalEst(G)>=COZ[c].req;
+/* segundos que o que está nesta boca aguenta pronto antes de queimar */
+const queimaDe=(T,b)=>T.queima*(b.prato&&REC[b.r].qm||1);
 function nivAberto(G,id){const i=NIV.findIndex(L=>L.id===id),L=NIV[i];if(!L||!cozAberta(G,L.c))return false;const ant=NIV[i-1];return !ant||ant.c!==L.c||(G.est[ant.id]||0)>=1}
 const lojaAberta=G=>(G.est.p3||0)>=1;
 const precoUpg=(G,id)=>{const u=UPG.find(x=>x.id===id),n=G.upg[id]||0;return n<u.p.length?u.p[n]:null};
@@ -603,7 +625,7 @@ function passo(T,dt){
   for(let i=0;i<T.bocas.length;i++){const b=T.bocas[i];if(!b||b.e==='queimado')continue;
     b.t+=dt*(b.e==='cru'?T.vel:1);
     if(b.e==='cru'&&b.t>=(b.prato?REC[b.r].forno:ING[b.ing].fogo)){b.e='pronto';b.t=0;T.fx.push({k:'pronto',i})}
-    else if(b.e==='pronto'&&b.t>=T.queima){b.e='queimado';T.queim++;T.fx.push({k:'queimou',i})}}
+    else if(b.e==='pronto'&&b.t>=queimaDe(T,b)){b.e='queimado';T.queim++;T.fx.push({k:'queimou',i})}}
   T.prox-=dt;if(!T.tickets.length&&T.prox>.6)T.prox=.6;
   if(T.prox<=0&&T.tickets.length<T.L.maxT)chegar(T);
   if(T.t>=T.dur)acabar(T);
@@ -681,7 +703,7 @@ function fechar(G,T){
   const ok={
     primeiro:G.cont.pratos>=1,tres:res.est>=3,limpo:!T.erros&&T.serv>=12&&L.maxT>=2,seq:T.maxCombo>=20,casa:!T.foram&&T.serv>=12&&L.maxT>=3,
     caderno:Object.keys(REC).every(r=>G.feitos[r]||!COZ.some((C,c)=>!C.fim&&receitasDaCoz(c).includes(r))),fim:G.fim,
-    tudo:NIV.every(n=>COZ[n.c].fim||(G.est[n.id]||0)>=3),familia:(G.est.q5||0)>=1,
+    tudo:NIV.every(n=>COZ[n.c].fim||(G.est[n.id]||0)>=3),familia:(G.est.q5||0)>=1,xepa:(G.est.f5||0)>=1,
     chef:Object.keys(G.chef).length>=5,rodizio:T.rod&&T.serv>=30,
     bombeiro:T.queim>=3,apito:T.apito,greve:!T.rod&&T.serv===0,ovo:G.cont.ovos>=50,
     fiel:G.dia.seq>=3,semana:G.dia.seq>=7,razao:G.cont.vars>=25
@@ -690,7 +712,7 @@ function fechar(G,T){
   return res;
 }
 
-return{V,QUEIMA,TRAVA,ING,REC,COZ,NIV,NIVEL,UPG,TROF,ULTIMO,novoJogo,migrar,totalEst,cozAberta,nivAberto,lojaAberta,precoUpg,comprar,efeito,
+return{V,QUEIMA,TRAVA,ING,REC,COZ,NIV,NIVEL,UPG,TROF,ULTIMO,novoJogo,migrar,totalEst,cozAberta,cozVisivel,queimaDe,nivAberto,lojaAberta,precoUpg,comprar,efeito,
   receitasDaCoz,bandeja,temChapa,receitasNovas,estrelasDe,novoTurno,passo,tocar,pegar,lixo,casam,proximos,noFogo,forma,fechar,
   REGRAS,diaNum,diaAberto,nivelDoDia,seqDoDia};
 })();
@@ -738,7 +760,28 @@ Object.assign(ICO,{
   coco:()=>'<path d="M5 17a15 15 0 0 0 30 0z" fill="#7A4E2A"/><ellipse cx="20" cy="17" rx="15" ry="6" fill="#FDFBF4" stroke="#7A4E2A" stroke-width="2.200"/><ellipse cx="20" cy="17.500" rx="9" ry="3" fill="#EDE6D2"/>',
   dende:()=>'<path d="M17 5h6v6l4 5v18a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V16l4-5z" fill="#F08A1D" stroke="#B9600A" stroke-width="1.300"/><rect x="16.500" y="2.500" width="7" height="4" rx="1" fill="#16302B"/><rect x="13.600" y="20" width="12.800" height="8" fill="#FFF3D6"/><circle cx="20" cy="24" r="2.300" fill="#F08A1D"/>'
 });
+Object.assign(ICO,{
+  massa:()=>'<rect x="6" y="19" width="28" height="13" rx="2" fill="#E9D9A6" stroke="#C4AE72" stroke-width="1.3"/><rect x="7" y="11" width="27" height="13" rx="2" fill="#F5E8BC" stroke="#C4AE72" stroke-width="1.3" transform="rotate(-6 20 18)"/>',
+  carne:()=>'<path d="M5 20h30a15 14 0 0 1-30 0z" fill="#fff" stroke="#9AAAAE" stroke-width="1.4"/><ellipse cx="20" cy="20" rx="15" ry="5.5" fill="#8A4B2E"/><g fill="#B56A45"><circle cx="13" cy="19.5" r="2.2"/><circle cx="19" cy="21.5" r="2.2"/><circle cx="26" cy="19.5" r="2.2"/><circle cx="21" cy="17.5" r="2"/></g>',
+  cana:()=>'<g stroke-linecap="round"><path d="M13 35L17 5" stroke="#7FA83A" stroke-width="6"/><path d="M26 35L25 6" stroke="#9BBF4A" stroke-width="6"/></g><path d="M11 26l6 .8M12.300 16l6 .8M23 26h6M22.700 16h6" stroke="#5E8424" stroke-width="1.6"/>',
+  limao:()=>'<circle cx="20" cy="20" r="14" fill="#6FB43A"/><circle cx="20" cy="20" r="11" fill="#E3F2A8"/><path d="M20 9v22M9 20h22M12.200 12.200l15.600 15.600M27.800 12.200L12.200 27.800" stroke="#A9CF5A" stroke-width="1.6"/><circle cx="20" cy="20" r="2" fill="#F4FBD0"/>',
+  palmito:()=>'<g fill="#FBF6E3" stroke="#CFC59E" stroke-width="1.3"><rect x="8" y="12" width="10" height="20" rx="4"/><rect x="21" y="9" width="10" height="23" rx="4"/></g><ellipse cx="13" cy="14.500" rx="3" ry="1.4" fill="#E6DDB8"/><ellipse cx="26" cy="11.500" rx="3" ry="1.4" fill="#E6DDB8"/>'
+});
 const ico=(id,cozido)=>ICO[id](cozido);
+/* Pastel: cru (massa clara) e frito (dourado, com bolhas). A bolinha do meio diz o sabor. */
+function pastel(cor,c){
+  return `<rect x="4" y="10" width="32" height="21" rx="3" fill="${c?'#E8A93C':'#F5E8BC'}" stroke="${c?'#B9781F':'#C4AE72'}" stroke-width="1.4"/><path d="M7.500 13v15M32.500 13v15" stroke="${c?'#B9781F':'#C4AE72'}" stroke-width="1.6" stroke-dasharray="1.5 2.5"/>`+
+    (c?'<g fill="#F3C76A"><circle cx="13" cy="15.500" r="2.4"/><circle cx="26" cy="25" r="2.8"/><circle cx="27" cy="15" r="1.6"/><circle cx="13" cy="26" r="1.6"/></g>':'')+
+    `<circle cx="20" cy="20.500" r="3.6" fill="${cor}" stroke="${c?'#B9781F':'#C4AE72'}" stroke-width="1.1"/>`;
+}
+/* Lanche de chapa visto de lado: cru (pão claro) e prensado (pão tostado, queijo escorrendo). */
+function prensado(tomate,c){
+  const pao=c?'#C98A3C':'#EBCB8B',t=tomate?13.5:17;
+  return `<rect x="5" y="24" width="30" height="8" rx="3" fill="${pao}"/><rect x="4" y="20.500" width="32" height="3.500" rx="1.5" fill="#F29CA6"/><rect x="4" y="17" width="32" height="3.500" rx="1.5" fill="#F6B626"/>`+
+    (tomate?'<rect x="5" y="13.500" width="30" height="3.500" rx="1.5" fill="#D8452E"/>':'')+
+    `<path d="M5 ${t}h30v-2a7 6 0 0 0-7-6H12a7 6 0 0 0-7 6z" fill="${pao}"/>`+
+    (c?`<path d="M10 19v5.500M27 19v6.500" stroke="#F6B626" stroke-width="3" stroke-linecap="round"/><path d="M12 ${t-6.5}l4 4M19 ${t-7}l4 4.500M26 ${t-6.5}l3.500 4" stroke="#7A4E1E" stroke-width="1.8" stroke-linecap="round"/>`:'');
+}
 /* Pratos que vão inteiros ao fogo, em 40x40: cru (disco aberto, recheio à mostra) e pronto (dobrado e tostado). */
 function tapioca(tipo,c){
   const queijo=tipo==='queijo';
@@ -749,7 +792,7 @@ function tapioca(tipo,c){
       :'<g fill="#FFE08A" stroke="#D9A413" stroke-width="1.200"><circle cx="12" cy="26" r="3.200"/><circle cx="20" cy="27" r="3.200"/><circle cx="28" cy="26" r="3.200"/></g>')+
     `<path d="M12 18l3 2M21 14l3 2M27 20l2 1" stroke="${queijo?'#D9B46A':'#8A5A2B'}" stroke-width="1.800" stroke-linecap="round"/>`;
 }
-const ICOP={tapqueijo:c=>tapioca('queijo',c),tapbanana:c=>tapioca('banana',c)};
+const ICOP={tapqueijo:c=>tapioca('queijo',c),tapbanana:c=>tapioca('banana',c),pastelcarne:c=>pastel('#8A4B2E',c),pastelqueijo:c=>pastel('#F6B626',c),pastelpalmito:c=>pastel('#FBF6E3',c),pastelpizza:c=>pastel('#D8452E',c),mistoquente:c=>prensado(false,c),bauru:c=>prensado(true,c)};
 const FRIGIDEIRA='<path d="M24 15l12-9" stroke="#2E383A" stroke-width="4.500" stroke-linecap="round"/><circle cx="16" cy="23" r="12" fill="#2E383A"/><circle cx="16" cy="23" r="8" fill="#55646A"/>';
 /* No prato, molho e creme aparecem servidos, não na embalagem. */
 const NOPRATO={
@@ -757,13 +800,20 @@ const NOPRATO={
   creme:'<path d="M6 22c-2-7 5-12 12-10 6-4 16 0 15 8 3 7-6 12-13 10-7 3-13-2-14-8z" fill="#FBF3DC" stroke="#D9CFAE" stroke-width="1.300"/><path d="M12 21c2-4 6-5 10-4M17 25c3 1 6 0 8-2" stroke="#E6DBB8" stroke-width="2" fill="none" stroke-linecap="round"/>',
   goma:'<ellipse cx="20" cy="21" rx="16" ry="12" fill="#FDFBF4" stroke="#B9AE8C" stroke-width="1.400"/><path d="M12 19l2 1M19 16h2M25 20l2-1M16 25h2M23 25l2 1" stroke="#C9BE9C" stroke-width="1.500" stroke-linecap="round"/>',
   coco:'<path d="M6 22c-2-7 5-12 12-10 6-4 16 0 15 8 3 7-6 12-13 10-7 3-13-2-14-8z" fill="#FDFBF4" stroke="#D9CFAE" stroke-width="1.300"/><path d="M12 21c2-4 6-5 10-4" stroke="#fff" stroke-width="2.400" fill="none" stroke-linecap="round"/>',
-  dende:'<path d="M7 23c-2-6 4-10 10-8 5-4 15-1 15 6 3 6-5 10-12 8-6 3-12-1-13-6z" fill="#F08A1D"/><path d="M12 21c2-3 5-4 9-3" stroke="#FFC46B" stroke-width="2.400" fill="none" stroke-linecap="round"/>'
+  dende:'<path d="M7 23c-2-6 4-10 10-8 5-4 15-1 15 6 3 6-5 10-12 8-6 3-12-1-13-6z" fill="#F08A1D"/><path d="M12 21c2-3 5-4 9-3" stroke="#FFC46B" stroke-width="2.400" fill="none" stroke-linecap="round"/>',
+  massa:'<rect x="4" y="9" width="32" height="23" rx="3" fill="#F5E8BC" stroke="#C4AE72" stroke-width="1.4"/><path d="M7.500 12.500v16M32.500 12.500v16" stroke="#C4AE72" stroke-width="1.5" stroke-dasharray="1.5 2.5"/>',
+  carne:'<g fill="#8A4B2E"><circle cx="13" cy="20" r="5"/><circle cx="21" cy="17" r="5.500"/><circle cx="27" cy="22" r="5"/><circle cx="18" cy="25" r="5"/></g><g fill="#B56A45"><circle cx="14" cy="19" r="1.8"/><circle cx="22" cy="16" r="1.8"/><circle cx="26" cy="22" r="1.8"/><circle cx="19" cy="25" r="1.8"/></g>',
+  palmito:'<g fill="#FBF6E3" stroke="#CFC59E" stroke-width="1.3"><circle cx="13" cy="18" r="6"/><circle cx="26" cy="16" r="6"/><circle cx="20" cy="27" r="6"/></g><g fill="none" stroke="#E0D6AE" stroke-width="1.2"><circle cx="13" cy="18" r="2.500"/><circle cx="26" cy="16" r="2.500"/><circle cx="20" cy="27" r="2.500"/></g>'
 };
 const passoHtml=(id,cls)=>`<span class="passo${Sim.ING[id].fogo?' fogo':''}${typeof cls==='string'?' '+cls:''}" title="${Sim.ING[id].n}">${sv(ico(id,true))}</span>`;
 /* Os passos de um pedido com mudança: o que saiu aparece riscado no lugar onde estaria; o que entrou a mais vem contornado. */
-const VAI=`<span class="passo vai fogo" title="Vai inteira para o fogo">${sv(FRIGIDEIRA)}</span>`;
-function passosDe(p,vr,forno){
-  if(!vr)return p.map(id=>passoHtml(id)).join('')+(forno?VAI:'');
+const FRITADEIRA='<path d="M26 14l11-7" stroke="#2E383A" stroke-width="4" stroke-linecap="round"/><path d="M4 14h24l-3 17a3 3 0 0 1-3 2.500H10a3 3 0 0 1-3-2.500z" fill="#55646A" stroke="#2E383A" stroke-width="2.4"/><path d="M11 17.500v12.500M16 17.500v12.500M21 17.500v12.500" stroke="#2E383A" stroke-width="1.6"/>';
+const PRENSA='<rect x="3" y="15" width="34" height="16" rx="3" fill="#2E383A"/><path d="M8 20.500h24M8 26h24" stroke="#55646A" stroke-width="2.6" stroke-linecap="round"/>';
+/* onde vai o prato que cozinha inteiro: desenho do último passo e nome */
+const EM={frigideira:[FRIGIDEIRA,'frigideira'],fritadeira:[FRITADEIRA,'fritadeira'],chapa:[PRENSA,'chapa']};
+const emDe=R=>R.forno?EM[R.em||'frigideira']:null;
+function passosDe(p,vr,em){
+  if(!vr)return p.map(id=>passoHtml(id)).join('')+(em?`<span class="passo vai fogo" title="Vai para a ${em[1]}">${sv(em[0])}</span>`:'');
   const h=p.map((id,i)=>passoHtml(id,vr.t!=='sem'&&i===vr.k?'extra':''));
   if(vr.t==='sem')h.splice(vr.k,0,passoHtml(vr.i,'sem'));
   return h.join('');
@@ -784,7 +834,7 @@ const CAM={
   molho:y=>[`<path d="M52 ${y-3}q6-7 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0" stroke="#C92F25" stroke-width="5" fill="none" stroke-linecap="round"/>`,4],
   palha:y=>[`<g stroke="#F2C230" stroke-width="3" stroke-linecap="round"><path d="M56 ${y-2}l12-5M70 ${y-6}l13 3M84 ${y-2}l12-6M98 ${y-7}l12 4M112 ${y-2}l12-6M126 ${y-6}l14 3M64 ${y-9}l10-2M104 ${y-10}l11-1M130 ${y-10}l8-3"/></g>`,8]
 };
-const FAIXA={cafe:'#5A3620',leite:'#FBF8EE',banana:'#FFE08A',aveia:'#D8C39A',acai:'#4A1D5C'};
+const FAIXA={cafe:'#5A3620',leite:'#FBF8EE',banana:'#FFE08A',aveia:'#D8C39A',acai:'#4A1D5C',cana:'#C3CF72',limao:'#E3F2A8'};
 const LUGAR={1:[[100,80]],2:[[72,82],[128,82]],3:[[68,92],[132,92],[100,60]],4:[[70,62],[130,62],[70,104],[130,104]],
   5:[[58,72],[100,58],[142,72],[76,106],[124,106]],6:[[58,66],[100,58],[142,66],[58,104],[100,110],[142,104]]};
 const TABUA='<ellipse cx="100" cy="136" rx="78" ry="9" fill="#0C1F1B" opacity=".5"/>';
@@ -855,13 +905,20 @@ const FALAS={
   q2:'Tem de queijo e tem de banana. Quem pedir as duas é da família.',
   q3:'Baião de dois: arroz e feijão na mesma panela, feito casal antigo. Queijo e coentro por cima.',
   q4:'Meu primo de Belém come açaí com peixe frito. Aqui também tem. Não faz essa cara.',
-  q5:'Moqueca. A baiana leva dendê; a capixaba diz que isso nem é moqueca. Aqui a gente serve e não discute.'
+  q5:'Moqueca. A baiana leva dendê; a capixaba diz que isso nem é moqueca. Aqui a gente serve e não discute.',
+  f1:'Pastel é massa e recheio, e vai inteiro para o óleo. Frita ligeiro e queima ligeiro. Rimou sem querer, não cobro a mais.',
+  f2:'Carne, queijo ou palmito. Freguês que pede os três eu chamo de sócio.',
+  f3:'Misto-quente vai inteiro para a chapa. Demora mais que o pastel, igual meu cunhado para pagar.',
+  f4:'Pastel de pizza: tomate e queijo. Pizza de pastel eu ainda estou inventando.',
+  f5:'Hora da xepa: a feira inteira vem de uma vez e todo mundo quer desconto. Desconto não tem. Pastel tem.'
 };
 const NOVID={
   chapa:'<b>A chapa</b>Ingrediente com a gota vermelha vai para a chapa quando você toca nele. Quando ficar pronto, toque nele na chapa para pôr no prato. Se esquecer, queima.',
   tres:'<b>Três comandas</b>Dá para adiantar a chapa da próxima comanda enquanto monta a da vez.',
   pressa:'<b>Freguês com pressa</b>Espera pouco, mas a gorjeta dele vale o dobro.',
   forno:'<b>Vai inteira para o fogo</b>Monte a tapioca no prato. No último ingrediente ela pula sozinha para a frigideira e a bancada fica livre para o próximo pedido. Quando ficar pronta, toque nela para servir. Se esquecer, queima.',
+  frita:'<b>Fritadeira</b>O pastel vai inteiro para o óleo, como a tapioca ia para a frigideira. Frita rápido e também queima rápido: ficou pronto, toque nele logo.',
+  prensa:'<b>Na chapa</b>O misto-quente vai inteiro para a chapa. Demora mais que o pastel, mas aguenta mais tempo pronto.',
   var:'<b>Pedido com mudança</b>Às vezes o freguês muda o prato: “sem tomate”, “duplo”. Na comanda, o que sai vem riscado e o que entra a mais vem contornado. Vale um pouco mais.'
 };
 const FALAS_DIA={
@@ -873,7 +930,7 @@ const FALAS_DIA={
   cabeca:'Acabou a tinta da impressora. A comanda vem só com o nome. Você sabe de cor, não sabe?',
   chato:'Hoje todo mundo acordou exigente. Lê a comanda duas vezes antes de pôr a mão.'
 };
-const COACH={p1:'Toque nas cubas na ordem da comanda.',p3:'O ovo vai para a chapa. Quando ficar pronto, toque nele.',q1:'A tapioca vai inteira para o fogo. Pronta, toque nela para servir.'};
+const COACH={p1:'Toque nas cubas na ordem da comanda.',p3:'O ovo vai para a chapa. Quando ficar pronto, toque nele.',q1:'A tapioca vai inteira para o fogo. Pronta, toque nela para servir.',f1:'O pastel frita rápido e queima rápido. Pronto, toque nele logo.'};
 /* O que o dono da cozinha diz no resultado. est: por número de estrelas. zero: nenhum prato. fogo: três queimados.
    limpo: nenhum erro e ninguém foi embora. rod e dia: [recorde ou melhor do dia, vez comum]. */
 const REACAO={
@@ -912,7 +969,16 @@ const REACAO={
     zero:'Nenhum prato? Meu bem, a frigideira está até com frio.',fogo:'Queimou três. No São João a gente chamaria isso de fogueira.',
     limpo:'Sem um erro! Tem certeza de que não é meu parente?',
     rod:['Recorde! Vou bordar num pano de prato.','Rodízio no quintal é festa: só acaba quando acaba a goma.'],
-    dia:['Seu melhor de hoje. Vou contar para os primos.','Prato do dia servido. Amanhã tem mais.']}
+    dia:['Seu melhor de hoje. Vou contar para os primos.','Prato do dia servido. Amanhã tem mais.']},
+  feira:{est:[
+    ['Hoje a barraca vendeu menos que guarda-chuva em dia de sol.','A freguesia foi comer pastel na barraca do meu cunhado. Dói mais por isso.','Não rendeu. Semana que vem tem feira de novo, que feira não desiste.'],
+    ['Vendeu. Pouco, mas vendeu, e pouco também é número.','Deu para pagar o óleo. O óleo agradece.','Pastel saiu, freguês comeu, ninguém pediu o dinheiro de volta.'],
+    ['Olha aí! Barraca cheia e troco certo. Quase chorei no caldo de cana.','Teve freguês que voltou para pedir mais um. Esse eu conheço: volta sempre.','Bonito de ver. Vou até gritar mais baixo, de respeito.'],
+    ['Três estrelas! Pode gritar o pregão no meu lugar, hoje você merece.','Perfeito. A barraca do lado veio perguntar quem é você.','Fila dando a volta na feira e ninguém reclamou. Isso eu nunca tinha visto.']],
+    zero:'Nenhum pastel. Nem unzinho. O óleo ficou lá, quente, pensando na vida.',fogo:'Três queimados. Pastel preto eu não vendo nem na xepa.',
+    limpo:'Nem um erro! Mão de feirante. Já pode ter barraca própria, bem longe da minha.',
+    rod:['Recorde! Vou anunciar no grito para a feira inteira.','Rodízio na feira é assim: a fila só acaba quando acaba o óleo.'],
+    dia:['Seu melhor de hoje. Amanhã tem mais.','Prato do dia servido. Feira é só no fim de semana, mas eu torço daqui.']}
 };
 function reacao(res){
   const C=Sim.COZ[T.L.c],R=REACAO[C.id],n=res.serv+res.moedas;
@@ -1062,7 +1128,7 @@ function pintarMapa(){
   }
   Sim.COZ.forEach((C,c)=>{
     const aberta=Sim.cozAberta(G,c);
-    if(C.fim&&!G.fim)return; /* cozinha de depois do final: nem aparece antes */
+    if(!Sim.cozVisivel(G,c))return; /* cozinha de depois do final: nem aparece antes da hora */
     if(!aberta&&fechadas++)return; /* só a próxima cozinha fechada aparece; o resto é surpresa */
     h+=`<article class="coz${aberta?'':' fechada'}"><p class="hora">${C.hora}</p><h2>${C.n}</h2>`;
     if(aberta){
@@ -1113,7 +1179,7 @@ async function partilhar(bt){
   if(!$('#papel .copia')){const t=document.createElement('textarea');t.className='copia';t.readOnly=true;t.value=txt;bt.closest('.botoes').before(t);t.focus();t.select()}
   feito('Copie o texto acima');
 }
-function cartao(r,nova,contra){const R=Sim.REC[r],p=contra?R.p.slice().reverse():R.p;return `<div class="cartao"><b>${R.n}</b>${nova?'<em class="tag">nova</em>':''}<div class="passos">${passosDe(p,null,R.forno)}</div></div>`}
+function cartao(r,nova,contra){const R=Sim.REC[r],p=contra?R.p.slice().reverse():R.p;return `<div class="cartao"><b>${R.n}</b>${nova?'<em class="tag">nova</em>':''}<div class="passos">${passosDe(p,null,emDe(R))}</div></div>`}
 function abrirIntro(id){
   const L=Sim.NIVEL[id],C=Sim.COZ[L.c],novas=Sim.receitasNovas(L),n=Sim.NIV.filter(x=>x.c===L.c).indexOf(L)+1;
   const ordem=L.r.slice().sort((a,b)=>novas.includes(b)-novas.includes(a));
@@ -1139,7 +1205,7 @@ function abrirCaderno(){
     if(!Sim.cozAberta(G,c))return;
     h+=`<h3>${C.curto}</h3><div class="lista">`+Sim.receitasDaCoz(c).map(r=>{const R=Sim.REC[r],n=G.feitos[r]||0;
       if(!n&&!Sim.NIV.some(L=>L.r.includes(r)&&Sim.nivAberto(G,L.id)))return '<div class="receita"><b>???</b><small>Você ainda não chegou nessa.</small></div>';
-      return `<div class="receita"><b>${R.n}</b><div class="passos">${passosDe(R.p,null,R.forno)}</div><p class="ordem">${R.p.map(i=>Sim.ING[i].n).join(' → ')}${R.forno?' → fogo':''}</p>${R.var&&G.cont.vars?`<p class="ordem">Também pedem: ${R.var.map(v=>v.n).join(' · ')}</p>`:''}<p>${R.nota}</p><small>${n?'Você já fez '+n+(n===1?' vez.':' vezes.'):'Ainda não fez.'}</small></div>`}).join('')+'</div>';
+      return `<div class="receita"><b>${R.n}</b><div class="passos">${passosDe(R.p,null,emDe(R))}</div><p class="ordem">${R.p.map(i=>Sim.ING[i].n).join(' → ')}${R.forno?' → '+emDe(R)[1]:''}</p>${R.var&&G.cont.vars?`<p class="ordem">Também pedem: ${R.var.map(v=>v.n).join(' · ')}</p>`:''}<p>${R.nota}</p><small>${n?'Você já fez '+n+(n===1?' vez.':' vezes.'):'Ainda não fez.'}</small></div>`}).join('')+'</div>';
   });
   abrirFolha(h+'<div class="botoes"><button class="bt sec peq" data-a="fechar">Fechar</button></div>',true);
 }
@@ -1208,7 +1274,7 @@ function pintarDicas(){
 function novaComanda(tk){
   const R=Sim.REC[tk.r],el=document.createElement('div');
   el.className='comanda';el.style.setProperty('--giro',((tk.cli%7)-3)*.45+'deg');
-  el.innerHTML=`<i class="clipe"></i><div class="cab">${sv(rosto(tk.cli,0),'0 0 32 32')}<b>${R.n}${tk.vr?`<small>${tk.vr.n}</small>`:''}</b></div><div class="passos">${T.cabeca?'<em>de cabeça</em>':passosDe(tk.p,tk.vr,R.forno)}</div><div class="pac"><i></i></div>${tk.pressa?'<span class="carimbo">com pressa</span>':''}`;
+  el.innerHTML=`<i class="clipe"></i><div class="cab">${sv(rosto(tk.cli,0),'0 0 32 32')}<b>${R.n}${tk.vr?`<small>${tk.vr.n}</small>`:''}</b></div><div class="passos">${T.cabeca?'<em>de cabeça</em>':passosDe(tk.p,tk.vr,emDe(R))}</div><div class="pac"><i></i></div>${tk.pressa?'<span class="carimbo">com pressa</span>':''}`;
   el._barra=el.querySelector('.pac i');el._rosto=el.querySelector('.cab svg');el._h=0;
   coms.set(tk.id,el);$('#trilho').appendChild(el);
 }
@@ -1259,7 +1325,7 @@ function pintarVivo(){
     el._barra.style.transform=`scaleX(${f})`;const h=f>.55?0:f>.28?1:2;
     if(h!==el._h){el._h=h;el._rosto.innerHTML=rosto(tk.cli,h);el.classList.toggle('aperto',h===2)}}
   T.bocas.forEach((b,i)=>{const el=bocaEls[i];if(!b||!el||!el._prog)return;
-    const p=b.e==='cru'?b.t/(b.prato?Sim.REC[b.r].forno:Sim.ING[b.ing].fogo):b.e==='pronto'?1-b.t/T.queima:0;el._prog.style.strokeDashoffset=157.1*(1-Math.max(0,Math.min(1,p)))});
+    const p=b.e==='cru'?b.t/(b.prato?Sim.REC[b.r].forno:Sim.ING[b.ing].fogo):b.e==='pronto'?1-b.t/Sim.queimaDe(T,b):0;el._prog.style.strokeDashoffset=157.1*(1-Math.max(0,Math.min(1,p)))});
   $('#bandeja').classList.toggle('travada',T.trava>0);
 }
 function quadro(ts){
